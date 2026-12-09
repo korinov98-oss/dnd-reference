@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D&D Справочник</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="icon" type="image/png" href="./icon.png" />
+</head>
+<body>
+  <header class="app-header">
+    <button class="burger" id="burger">☰</button>
+    <h1>D&D Справочник</h1>
+    <div class="header-actions">
+      <button id="global-search-btn" title="Поиск">🔍</button>
+      <button id="settings-btn" title="Настройки">⚙️</button>
+    </div>
+  </header>
+
+  <nav class="sidebar" id="sidebar">
+    <ul>
+      <li><a href="#" data-view="dashboard">🏠 Главная</a></li>
+      <li><a href="#" data-view="races">🧝 Расы</a></li>
+      <li><a href="#" data-view="subraces">🧝 Подрасы</a></li>
+      <li><a href="#" data-view="classes">🧙 Классы</a></li>
+      <li><a href="#" data-view="subclasses">🧙 Подклассы</a></li>
+      <li><a href="#" data-view="deities">🙏 Божества</a></li>
+      <li><a href="#" data-view="creatures">🐉 Существа</a></li>
+      <li><a href="#" data-view="skills">🎮 Навыки</a></li>
+      <li><a href="#" data-view="traits">✨ Черты</a></li>
+      <li><a href="#" data-view="poisons">☠️ Яды</a></li>
+      <li><a href="#" data-view="trash">🗑 Корзина</a></li>
+    </ul>
+  </nav>
+
+  <main id="main-content" class="container">
+    <!-- Сюда JS будет рендерить контент -->
+  </main>
+
+  <!-- Модальные окна -->
+  <div id="modal-overlay" class="modal-overlay"></div>
+  <div id="modal-content" class="modal-content"></div>
+
+  <!-- Лайтбокс для картинок -->
+  <div id="lightbox" class="lightbox hidden">
+    <span class="lb-close">&times;</span>
+    <img id="lb-image" src="" alt="Full size" />
+    <button id="lb-download" class="btn-sm">Скачать</button>
+  </div>
+
+  <!-- Глобальный поиск -->
+  <div id="global-search-box" class="search-box hidden">
+    <input type="text" id="global-search-input" placeholder="Поиск по всему справочнику..." />
+    <button id="global-search-close">Закрыть</button>
+    <div id="global-search-results"></div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
