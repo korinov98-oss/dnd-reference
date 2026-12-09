@@ -86,9 +86,9 @@ function renderView() {
   
   // Пагинация
   const pagHtml = `<div style="margin-top:1rem; display:flex; gap:0.5rem; align-items:center;">
-    <button id="prev-page" class="btn btn-sm" \${currentPage === 1 ? 'disabled' : ''}>←</button>
+    <button id="prev-page" class="btn btn-sm" ${currentPage === 1 ? 'disabled' : ''}>←</button>
     <span>Страница ${currentPage} из ${Math.ceil(getCount(v.type) / itemsPerPage)}</span>
-    <button id="next-page" class="btn btn-sm" \${currentPage === Math.ceil(getCount(v.type) / itemsPerPage) ? 'disabled' : ''}>→</button>
+    <button id="next-page" class="btn btn-sm" ${currentPage === Math.ceil(getCount(v.type) / itemsPerPage) ? 'disabled' : ''}>→</button>
     <select id="per-page-select" style="padding:0.4rem; background:var(--bg-card); color:white; border:1px solid var(--border);">
       <option value="10">10 на странице</option>
       <option value="20" selected>20 на странице</option>
