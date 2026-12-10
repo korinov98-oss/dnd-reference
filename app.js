@@ -104,14 +104,15 @@ function navTo(v){VIEW=v;render();window.scrollTo(0,0);if(window.innerWidth<900)
 function toggleSidebar(){const s=$("#sidebar");if(s)s.classList.toggle("open");}
 function viewDash(){
   const cards=[
-    {v:"refs",t:"Справочники",i:"📚",n:RECS.length,d:RECS.length?"Записей во всех разделах":"Создайте первую запись"},
-    {v:"characters",t:"Персонажи",i:"🎭",n:CHARS.length,d:CHARS.length?"Партия готова к игре":"Создайте персонажа"},
-    {v:"initiative",t:"Инициатива",i:"⚔️",n:INIT.participants.length,d:INIT.participants.length?"Раунд "+(INIT.round||1):"Бой не начался"},
-    {v:"graph",t:"Связи",i:"🕸",n:LINKS.length,d:LINKS.length?"Связей в мире":"Свяжите записи"},
-    {v:"trash",t:"Корзина",i:"🗑",n:TRASH.length,d:TRASH.length?"Удалённых записей":"Пусто"}
+    {ico:"📚",n:RECS.length,t:"Справочники",d:"Создайте первую запись",v:"refs"},
+    {ico:"🎭",n:CHARS.length,t:"Персонажи",d:"Создайте персонажа",v:"characters"},
+    {ico:"⚔️",n:INIT.participants.length,t:"Инициатива",d:"Бой не начался",v:"initiative"},
+    {ico:"🕸",n:LINKS.length,t:"Связи",d:"Свяжите записи",v:"graph"},
+    {ico:"🗑",n:TRASH.length,t:"Корзина",d:"Пусто",v:"trash"}
   ];
-  return '<div class="view-head"><h2>🏠 Главная</h2></div><div class="dash-grid">'+cards.map(c=>
-    '<div class="card dash-card" onclick="navTo(\''+c.v+'\')"><div class="dash-emoji">'+c.i+'</div><div class="dash-num">'+c.n+'</div><div><b>'+c.t+'</b><div class="muted small">'+c.d+'</div></div></div>').join("")+'</div>';
+  return '<div class="view-head"><h2>🏠 Главная</h2></div><div class="dash-grid">'
+    +cards.map(c=>'<div class="dash-card" onclick="navTo(\''+c.v+'\')"><span class="dash-ico">'+c.ico+'</span><span class="dash-num">'+c.n+'</span><span class="dash-txt"><b>'+c.t+'</b><span class="muted">'+c.d+'</span></span></div>').join("")
+    +'</div>';
 }
 
 /* ===== Справочники ===== */
