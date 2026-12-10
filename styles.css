@@ -112,3 +112,40 @@ main{flex:1;padding:1.25rem;max-width:1100px}
   .sidebar.open{transform:none}
   .form-grid{grid-template-columns:1fr}
 }
+/* ==== Правка: карточки-счётчики на Главной ==== */
+.stat-grid, .stats-grid, .stat-cards, .dash-cards {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)) !important;
+  gap: 12px;
+}
+.stat-card, .dash-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 14px 16px;
+  box-sizing: border-box;
+}
+.stat-card b, .dash-card b,
+.stat-card .stat-txt, .dash-card .stat-txt {
+  display: block;
+  white-space: normal;
+  overflow: visible;
+  min-width: 0;
+}
+.stat-card .muted, .dash-card .muted {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.stat-card .stat-num, .dash-card .stat-num {
+  font-size: 1.7rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  min-width: 1.3em;
+  text-align: center;
+}
+.stat-card .stat-ico, .dash-card .stat-ico {
+  font-size: 1.6rem;
+  flex-shrink: 0;
+}
