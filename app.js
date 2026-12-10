@@ -1,7 +1,7 @@
 
 'use strict';
 /* ===== D&D Справочник ===== */
-const KINDS={races:{n:"Расы",i:"🧝"},subraces:{n:"Подрасы",i:"🧬"},classes:{n:"Классы",i:"⚔️"},subclasses:{n:"Подклассы",i:"🎓"},traits:{n:"Черты",i:"✨"},locations:{n:"Локации",i:"🗺️"},orgs:{n:"Организации",i:"🏛️"},gods:{n:"Божества",i:"⚡"},items:{n:"Предметы",i:"🗡️"},creatures:{n:"Монстры",i:"🐉"}};
+const KINDS={races:{n:"Расы",i:"🧝"},subraces:{n:"Подрасы",i:"🧬"},classes:{n:"Классы",i:"⚔️"},subclasses:{n:"Подклассы",i:"🎓"},magic:{i:"✨",n:"Магия"},spells:{i:"🔥",n:"Заклинания"},traits:{n:"Черты",i:"✨"},locations:{n:"Локации",i:"🗺️"},orgs:{n:"Организации",i:"🏛️"},gods:{n:"Божества",i:"⚡"},items:{n:"Предметы",i:"🗡️"},creatures:{n:"Монстры",i:"🐉"}};
 const STORES=["records","characters","links","initiative","trash","settings"];
 const ABILS=[["str","Сила"],["dex","Ловкость"],["con","Телосложение"],["int","Интеллект"],["wis","Мудрость"],["cha","Харизма"]];
 let DB=null,RECS=[],CHARS=[],LINKS=[],TRASH=[],INIT={id:"main",participants:[],current:null,round:1},FOLDER_HANDLE=null;
@@ -440,7 +440,7 @@ function resetInit(){
   saveInit().then(render);
 }
 /* ===== Карта связей ===== */
-const G_COLORS={races:"#89b4fa",subraces:"#74c7ec",classes:"#f38ba8",subclasses:"#eba0ac",traits:"#a6e3a1",locations:"#f9e2af",orgs:"#fab387",gods:"#cba6f7",items:"#f5c2e7",creatures:"#94e2d5",char:"#ff9e64"};
+const G_COLORS={races:"#89b4fa",subraces:"#74c7ec",classes:"#f38ba8",subclasses:"#eba0ac",traits:"#a6e3a1",locations:"#f9e2af",orgs:"#fab387",gods:"#cba6f7",items:"#f5c2e7",creatures:"#94e2d5",char:"#ff9e64",magic:"#b4befe",spells:"#f5e0dc"};
 function graphLegend(){
   const box=$("#graph-legend");if(!box)return;
   const used={};
