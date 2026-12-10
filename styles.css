@@ -135,3 +135,9 @@ main{flex:1;padding:1.25rem;max-width:1100px}
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M18 2l3.5 10.5H32L23.5 19 27 30l-9-6.5L9 30l3.5-11L4 12.5h10.5z' fill='none' stroke='%2389b4fa' stroke-opacity='0.08' stroke-width='1'/%3E%3C/svg%3E");
   background-size: auto, auto, 36px 36px;
 }
+/* ==== Поля заклинаний ==== */
+.spell-fields{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.spell-fields label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;}
+.spell-fields input{width:100%;}
+.spell-box{border:1px solid rgba(137,180,250,0.25);border-radius:8px;padding:8px 12px;margin:.5rem 0;}
+.spell-row .muted.small{margin-right:6px;}
