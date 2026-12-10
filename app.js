@@ -225,7 +225,7 @@ function openRecordForm(kind,id){
     '<label>Теги (через запятую)<input id="rf-tags" value="'+esc(((r&&r.tags)||[]).join(", "))+'"></label>'+
     spellHtml+
     parentHtml+
-    '<label>Множество<input type="file" id="rf-images" multiple accept="image/*" onchange="previewFormImages(this)"></label>'+
+    '<label>Файл<input type="file" id="rf-images" multiple accept="image/*" onchange="previewFormImages(this)"></label>'+
     '<div class="thumb-row" id="rf-previews"></div>'+
     '<div class="popup-actions"><button type="submit" class="btn btn-primary">💾 Сохранить</button><button type="button" class="btn" onclick="closeModal()">Отмена</button></div></form>');
   window._rfImages=[];
