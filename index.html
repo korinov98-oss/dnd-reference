@@ -9,60 +9,45 @@
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-<header class="topbar">
-  <button id="burger" class="icon-btn" aria-label="Меню">☰</button>
-  <div class="brand">🐉 D&D Справочник</div>
-  <div class="top-actions">
-    <button id="search-btn" class="icon-btn" title="Глобальный поиск">🔍</button>
-    <button id="settings-btn" class="icon-btn" title="Настройки">⚙️</button>
+<header class="app-header">
+  <button class="icon-btn" onclick="toggleSidebar()" title="Меню">☰</button>
+  <div class="app-title">D&D Справочник</div>
+  <div class="header-actions">
+    <button class="icon-btn" onclick="openGlobalSearch()" title="Поиск">🔍</button>
+    <button class="icon-btn" onclick="navTo('settings')" title="Настройки">⚙️</button>
   </div>
 </header>
-
-<nav id="sidebar" class="sidebar">
-  <a href="#" data-view="dashboard" class="active">🏠 Главная</a>
-  <a href="#" data-view="reference">📚 Справочники</a>
-  <a href="#" data-view="characters">🧝 Персонажи</a>
-  <a href="#" data-view="initiative">⚔️ Боевая инициатива</a>
-  <a href="#" data-view="trash">🗑 Корзина</a>
-  <a href="#" data-view="settings">⚙️ Настройки</a>
-</nav>
-
-<main id="main-content"></main>
-
-<div id="modal-overlay" class="overlay"></div>
-<div id="modal" class="modal hidden" role="dialog">
-  <button id="modal-close" class="modal-x" title="Закрыть" aria-label="Закрыть">×</button>
-  <div id="modal-body"></div>
+<div class="layout">
+  <nav class="sidebar" id="sidebar">
+    <a href="#" data-view="dashboard" class="active" onclick="navTo('dashboard'); return false;">🏠 Главная</a>
+    <a href="#" data-view="refs" onclick="navTo('refs'); return false;">📚 Справочники</a>
+    <a href="#" data-view="characters" onclick="navTo('characters'); return false;">🎭 Персонажи</a>
+    <a href="#" data-view="initiative" onclick="navTo('initiative'); return false;">⚔️ Инициатива</a>
+    <a href="#" data-view="trash" onclick="navTo('trash'); return false;">🗑 Корзина</a>
+    <a href="#" data-view="settings" onclick="navTo('settings'); return false;">⚙ Настройки</a>
+  </nav>
+  <main id="main-content"></main>
 </div>
-
-<div id="lightbox" class="lightbox hidden">
-  <button id="lb-close" class="lb-x" title="Закрыть" aria-label="Закрыть">×</button>
-  <button id="lb-prev" class="lb-arrow lb-prev" title="Назад" aria-label="Назад">‹</button>
-  <img id="lb-img" alt="">
-  <button id="lb-next" class="lb-arrow lb-next" title="Вперёд" aria-label="Вперёд">›</button>
-  <div class="lb-caption"><span id="lb-name"></span><button id="lb-download" class="btn-sm">⬇ Скачать</button></div>
-</div>
-
-<div id="search-box" class="searchbox hidden">
-  <div class="search-row">
-    <input id="search-input" type="text" placeholder="Поиск по всему справочнику...">
-    <button id="search-close" class="btn-sm" aria-label="Закрыть поиск">✕</button>
+<div id="global-search-panel" class="hidden">
+  <div class="gs-inner">
+    <input type="text" id="global-search-input" placeholder="Поиск по всему справочнику..." oninput="onGlobalSearchInput(this.value)">
+    <button class="icon-btn" onclick="closeGlobalSearch()" title="Закрыть">✕</button>
   </div>
-  <div id="search-results" class="search-results"></div>
+  <div id="global-search-results"></div>
 </div>
-
-<div id="confirm-box" class="overlay hidden">
-  <div class="modal confirm">
-    <h3 id="confirm-title">Подтверждение</h3>
-    <p id="confirm-text"></p>
-    <div class="modal-actions">
-      <button id="confirm-cancel" class="btn ghost">Отмена</button>
-      <button id="confirm-ok" class="btn danger">Подтвердить</button>
-    </div>
+<div id="modal-overlay">
+  <div id="modal"></div>
+</div>
+<div id="lightbox" class="hidden">
+  <button class="lb-close" onclick="closeLightbox()" title="Закрыть">✕</button>
+  <button class="lb-nav lb-prev" onclick="lbNav(-1)" title="Назад">‹</button>
+  <img id="lb-image" src="" alt="">
+  <button class="lb-nav lb-next" onclick="lbNav(1)" title="Вперёд">›</button>
+  <div class="lb-bottom">
+    <span id="lb-counter"></span>
+    <button class="btn btn-sm" onclick="lbDownload()">Скачать</button>
   </div>
 </div>
-
-<div id="toast-host"></div>
 <script src="./app.js"></script>
 </body>
 </html>
