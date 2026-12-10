@@ -188,35 +188,49 @@ function renderLinksBlock(type,id){
 }
 function openRecordPopup(kind,id){
   const r=recById(id);if(!r)return;
-  const gal=(r.images||[]).map((im,i)=>'<div class="thumb" onclick="openLightboxById(\'rec\',\''+id+'\','+i+')"><img src="'+im.data+'" alt=""></div>').join("");
+  const gal=(r.images||[]).map((im,i)=>'<div class="thumb" onclick="openLightboxById(\'rec\',\''+id+'\',\''+i+'\')"><img src="'+im.data+'" alt=""></div>').join("");
+  const spell=(kind==="spells")?[
+    r.school?'<div class="spell-row"><span class="muted small">Школа:</span> '+esc(r.school)+'</div>':'',
+    r.level?'<div class="spell-row"><span class="muted small">Уровень:</span> '+esc(r.level)+'</div>':'',
+    r.damage?'<div class="spell-row"><span class="muted small">Урон:</span> '+esc(r.damage)+'</div>':''
+  ].filter(Boolean).join(""):"";
   openModal('<div class="popup-head"><div><b>'+KIND_ICON(kind)+' '+esc(r.name||"")+'</b><div class="muted small">'+esc(KIND_NAME(kind))+'</div></div><button class="icon-btn" onclick="closeModal()">✕</button></div>'+
-    (gal?'<div class="thumb-row">'+gal+'</div>':'')+
+    (gal?'<div class="popup-row">'+gal+'</div>':'')+
     (r.desc?'<p>'+esc(r.desc)+'</p>':'')+
+    (spell?'<div class="spell-box">'+spell+'</div>':'')+
     ((r.tags||[]).length?'<div class="tag-row">'+r.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join("")+'</div>':'')+
     '<h4>Связи</h4><div id="links-list">'+(linkRowsHtml(kind,id)||'<div class="muted small">Связей пока нет.</div>')+'</div>'+
-    '<div class="popup-row"><select id="link-target">'+buildLinkSelect(kind,id)+'</select><button class="btn btn-sm" onclick="addLinkFromSelect(\''+kind+'\',\''+id+'\')">+ Связать</button></div>'+
+    '<div class="popup-row"><select id="link-target">'+buildLinkSelect(kind,id)+'</select><button class="btn btn-sm" onclick="addLinkFromSelect(\''+kind+'\',\''+id+'\')">Связать</button></div>'+
     '<div class="popup-actions"><button class="btn" onclick="openRecordForm(\''+kind+'\',\''+id+'\')">✎ Редактировать</button><button class="btn btn-danger" onclick="moveToTrash(\''+kind+'\',\''+id+'\')">🗑 В корзину</button></div>');
 }
+
 const PARENT_KINDS={subraces:"races",subclasses:"classes"};
 function openRecordForm(kind,id){
-  const r=id?recById(id):null;
+  const r=id?recById(id):{};
   const pk=PARENT_KINDS[kind];
   let parentHtml="";
   if(pk){
     const opts='<option value="">— не выбрано —</option>'+RECS.filter(x=>x.kind===pk).map(x=>'<option value="'+x.id+'"'+(r&&r.parent===x.id?" selected":"")+'>'+esc(x.name)+'</option>').join("");
     parentHtml='<label>Принадлежит ('+esc(KIND_NAME(pk))+')<select id="rf-parent">'+opts+'</select></label>';
   }
-  openModal('<div class="popup-head"><b>'+(r?"Редактировать":"Новая запись")+' — '+esc(KIND_NAME(kind))+'</b><button class="icon-btn" onclick="closeModal()">✕</button></div>'+
-    '<form id="rec-form" onsubmit="saveRecordForm(event,\''+kind+'\','+(id?'\''+id+'\'':'null')+')">'+
-    '<label>Название<input id="rf-name" required maxlength="120" value="'+esc(r?r.name:"")+'"></label>'+
-    '<label>Описание<textarea id="rf-desc" rows="5">'+esc(r?r.desc:"")+'</textarea></label>'+
-    '<label>Теги (через запятую)<input id="rf-tags" value="'+esc(r?(r.tags||[]).join(", "):"")+'"></label>'+
+  const spellHtml=(kind==="spells")?'<div class="popup-row spell-fields">'
+    +'<label>Школа<input id="rf-school" value="'+esc((r&&r.school)||"")+'"></label>'
+    +'<label>Уровень<input id="rf-level" value="'+esc((r&&r.level)||"")+'"></label>'
+    +'<label>Урон<input id="rf-damage" value="'+esc((r&&r.damage)||"")+'"></label>'
+    +'</div>':"";
+  openModal('<div class="popup-head"><b>'+(id?"Редактировать:":"Новая запись:")+" "+esc(KIND_NAME(kind))+'</b><button class="icon-btn" onclick="closeModal()">✕</button></div>'+
+    '<form id="rec-form" onsubmit="saveRecordForm(event,\''+kind+'\','+(id?'\''+id+'\'':'null')+'))">'+
+    '<label>Название<input id="rf-name" required maxLength="120" value="'+esc((r&&r.name)||"")+'"></label>'+
+    '<label>Описание<textarea id="rf-desc" rows="5">'+esc((r&&r.desc)||"")+'</textarea></label>'+
+    '<label>Теги (через запятую)<input id="rf-tags" value="'+esc(((r&&r.tags)||[]).join(", "))+'"></label>'+
+    spellHtml+
     parentHtml+
-    '<label>Изображения<input type="file" id="rf-images" multiple accept="image/*" onchange="previewFormImages(this)"></label>'+
+    '<label>Множество<input type="file" id="rf-images" multiple accept="image/*" onchange="previewFormImages(this)"></label>'+
     '<div class="thumb-row" id="rf-previews"></div>'+
     '<div class="popup-actions"><button type="submit" class="btn btn-primary">💾 Сохранить</button><button type="button" class="btn" onclick="closeModal()">Отмена</button></div></form>');
   window._rfImages=[];
 }
+
 function previewFormImages(input){
   const box=$("#rf-previews");if(!box)return;
   [...input.files].forEach(f=>{
@@ -234,16 +248,22 @@ function saveRecordForm(ev,kind,id){
   ev.preventDefault();
   let r=id?recById(id):null;
   const isNew=!r;
-  if(isNew)r={id:uid(),kind,images:[]};
+  if(isNew){r={id:uid(),kind,images:[]};}
   r.name=$("#rf-name").value.trim();
   if(!r.name){toast("Введите название");return;}
   r.desc=$("#rf-desc").value.trim();
   r.tags=$("#rf-tags").value.split(",").map(s=>s.trim()).filter(Boolean);
-  if($("#rf-parent"))r.parent=$("#rf-parent").value;
+  if($("#rf-parent")) r.parent=$("#rf-parent").value;
+  if(kind==="spells"){
+    r.school=$("#rf-school")?$("#rf-school").value.trim():"";
+    r.level=$("#rf-level")?$("#rf-level").value.trim():"";
+    r.damage=$("#rf-damage")?$("#rf-damage").value.trim():"";
+  }
   r.images=(r.images||[]).concat(window._rfImages||[]);
   if(isNew)RECS.push(r);
   dbPut("records",r).then(()=>{fsDebounce();closeModal();render();toast("Сохранено");});
 }
+
 /* ===== Персонажи ===== */
 function viewChars(){
   return '<div class="view-head"><h2>🎭 Персонажи</h2><button class="btn btn-primary" onclick="openCharForm(null)">+ Новый персонаж</button></div>'+
