@@ -127,3 +127,11 @@ main{flex:1;padding:1.25rem;max-width:1100px}
   max-width:100% !important;
   box-sizing:border-box;
 }
+/* ==== Узор на фоновых панелях ==== */
+.card, .dash-card, .graph-wrap{
+  background-image:
+    radial-gradient(circle at 15% 20%, rgba(137,180,250,0.05) 0, transparent 40%),
+    radial-gradient(circle at 85% 80%, rgba(250,179,135,0.04) 0, transparent 40%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M18 2l3.5 10.5H32L23.5 19 27 30l-9-6.5L9 30l3.5-11L4 12.5h10.5z' fill='none' stroke='%2389b4fa' stroke-opacity='0.08' stroke-width='1'/%3E%3C/svg%3E");
+  background-size: auto, auto, 36px 36px;
+}
