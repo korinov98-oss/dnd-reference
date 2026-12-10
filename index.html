@@ -23,6 +23,7 @@
     <a href="#" data-view="refs" onclick="navTo('refs'); return false;">📚 Справочники</a>
     <a href="#" data-view="characters" onclick="navTo('characters'); return false;">🎭 Персонажи</a>
     <a href="#" data-view="initiative" onclick="navTo('initiative'); return false;">⚔️ Инициатива</a>
+    <a href="#" data-view="graph" onclick="navTo('graph'); return false;">🕸 Связи</a>
     <a href="#" data-view="trash" onclick="navTo('trash'); return false;">🗑 Корзина</a>
     <a href="#" data-view="settings" onclick="navTo('settings'); return false;">⚙ Настройки</a>
   </nav>
@@ -35,11 +36,11 @@
   </div>
   <div id="global-search-results"></div>
 </div>
-<div id="modal-overlay">
+<div id="modal-overlay" onclick="if(event.target===this)closeModal()">
   <div id="modal"></div>
 </div>
 <div id="lightbox" class="hidden">
-  <button class="lb-close" onclick="closeLightbox()" title="Закрыть">✕</button>
+  <button class="lb-close" onclick="lbClose()" title="Закрыть">✕</button>
   <button class="lb-nav lb-prev" onclick="lbNav(-1)" title="Назад">‹</button>
   <img id="lb-image" src="" alt="">
   <button class="lb-nav lb-next" onclick="lbNav(1)" title="Вперёд">›</button>
