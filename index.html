@@ -1,53 +1,57 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>D&D Справочник</title>
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" type="image/png" href="./icon.png">
-<link rel="stylesheet" href="./styles.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e1e2e" />
+  <title>D&amp;D Справочник</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-<header class="app-header">
-  <button class="icon-btn" onclick="toggleSidebar()" title="Меню">☰</button>
-  <div class="app-title">D&D Справочник</div>
-  <div class="header-actions">
-    <button class="icon-btn" onclick="openGlobalSearch()" title="Поиск">🔍</button>
-    <button class="icon-btn" onclick="navTo('settings')" title="Настройки">⚙️</button>
-  </div>
-</header>
-<div class="layout">
+  <header class="app-header">
+    <button class="burger" id="burger" title="Меню">☰</button>
+    <h1>D&amp;D Справочник</h1>
+    <div class="header-actions">
+      <button id="global-search-btn" title="Глобальный поиск">🔍</button>
+    </div>
+  </header>
+
   <nav class="sidebar" id="sidebar">
-    <a href="#" data-view="dashboard" class="active" onclick="navTo('dashboard'); return false;">🏠 Главная</a>
-    <a href="#" data-view="refs" onclick="navTo('refs'); return false;">📚 Справочники</a>
-    <a href="#" data-view="characters" onclick="navTo('characters'); return false;">🎭 Персонажи</a>
-    <a href="#" data-view="initiative" onclick="navTo('initiative'); return false;">⚔️ Инициатива</a>
-    <a href="#" data-view="trash" onclick="navTo('trash'); return false;">🗑 Корзина</a>
-    <a href="#" data-view="settings" onclick="navTo('settings'); return false;">⚙ Настройки</a>
+    <ul id="nav-list"></ul>
   </nav>
-  <main id="main-content"></main>
-</div>
-<div id="global-search-panel" class="hidden">
-  <div class="gs-inner">
-    <input type="text" id="global-search-input" placeholder="Поиск по всему справочнику..." oninput="onGlobalSearchInput(this.value)">
-    <button class="icon-btn" onclick="closeGlobalSearch()" title="Закрыть">✕</button>
+
+  <main id="main-content" class="container"></main>
+
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal">
+      <button id="modal-close" class="modal-close" title="Закрыть">×</button>
+      <div id="modal-body"></div>
+    </div>
   </div>
-  <div id="global-search-results"></div>
-</div>
-<div id="modal-overlay">
-  <div id="modal"></div>
-</div>
-<div id="lightbox" class="hidden">
-  <button class="lb-close" onclick="closeLightbox()" title="Закрыть">✕</button>
-  <button class="lb-nav lb-prev" onclick="lbNav(-1)" title="Назад">‹</button>
-  <img id="lb-image" src="" alt="">
-  <button class="lb-nav lb-next" onclick="lbNav(1)" title="Вперёд">›</button>
-  <div class="lb-bottom">
-    <span id="lb-counter"></span>
-    <button class="btn btn-sm" onclick="lbDownload()">Скачать</button>
+
+  <div id="lightbox" class="lightbox hidden">
+    <button id="lb-close" class="lb-close" title="Закрыть">×</button>
+    <button id="lb-prev" class="lb-nav lb-prev" title="Назад">‹</button>
+    <img id="lb-image" src="" alt="Просмотр изображения" />
+    <button id="lb-next" class="lb-nav lb-next" title="Вперёд">›</button>
+    <div class="lb-footer">
+      <span id="lb-counter"></span>
+      <button id="lb-download" class="btn btn-sm">Скачать</button>
+    </div>
   </div>
-</div>
-<script src="./app.js"></script>
+
+  <div id="global-search-box" class="search-box hidden">
+    <div class="search-head">
+      <input type="text" id="global-search-input" placeholder="Поиск по всему справочнику..." />
+      <button id="global-search-close" class="btn btn-ghost btn-sm">Закрыть</button>
+    </div>
+    <div id="global-search-results"></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="./app.js"></script>
 </body>
 </html>
