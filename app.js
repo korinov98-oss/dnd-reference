@@ -822,81 +822,52 @@ async function boot(){
   if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
-/* ===== Синхронизация справочников с Яндекс Диском ===== */
-const YD={token:localStorage.getItem("yd_token")||"",path:"disk:/Приложения/DnD Справочник/data-records.json",busy:false,timer:null};
-const ydCid=()=>localStorage.getItem("yd_client_id")||"";
-const ydWorker=()=>localStorage.getItem("yd_worker_url")||"";
-function ydHeaders(){return{Authorization:"OAuth "+YD.token};}
-
-function ydCatchToken(){
-  if(location.hash.indexOf("access_token")>=0){
-    const p=new URLSearchParams(location.hash.slice(1));
-    const t=p.get("access_token");
-    if(t){localStorage.setItem("yd_token",t);YD.token=t;toast("Диск подключен");}
-    history.replaceState(null,"",location.pathname+location.search);
-  }
+/* ===== Синхронизация справочников через GitHub ===== */
+const GH={token:localStorage.getItem("gh_token")||"",repo:localStorage.getItem("gh_repo")||"",path:localStorage.getItem("gh_path")||"data-records.json",busy:false,timer:null,sha:null};
+function ghHeaders(){return{Authorization:"Bearer "+GH.token,Accept:"application/vnd.github+json"};}
+function ghB64(str){
+  const bytes=new TextEncoder().encode(str);
+  let bin="";bytes.forEach(b=>bin+=String.fromCharCode(b));
+  return btoa(bin);
 }
-function ydLogin(){
-  const cid=ydCid();
-  if(!cid){toast("Вставьте ClientID и сохраните его");return;}
-  location.href="https://oauth.yandex.ru/authorize?response_type=token&client_id="+encodeURIComponent(cid)+"&redirect_uri="+encodeURIComponent(location.origin+location.pathname);
+function ghUnb64(b){
+  const bin=atob(b.replace(/\s/g,""));
+  const bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
 }
-function ydLogout(){localStorage.removeItem("yd_token");YD.token="";ydInject();toast("Диск отключен");}
-
-function ydProxyList(href){
-  return [
-    "https://api.allorigins.win/raw?url="+encodeURIComponent(href),
-    "https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(href)
-  ];
+function ghUrl(){
+  return "https://api.github.com/repos/"+GH.repo+"/contents/"+GH.path.split("/").map(encodeURIComponent).join("/");
 }
-async function ydFetchFile(href,opts){
-  opts=opts||{};
-  try{const f=await fetch(href,opts);if(f.ok)return f;}catch(e){}
-  const w=ydWorker();
-  if(w){
-    try{
-      const h=new Headers(opts.headers||{});
-      h.set("x-auth",ydHeaders().Authorization);
-      const f=await fetch(w+"?url="+encodeURIComponent(href),{method:opts.method||"GET",headers:h,body:opts.body});
-      if(f.ok)return f;
-    }catch(e){}
-  }
-  for(const u of ydProxyList(href)){
-    try{const f=await fetch(u,opts);if(f.ok)return f;}catch(e){}
-  }
-  throw new Error("Не удалось получить файл с Диска — прямая ссылка, Worker и посредники не ответили");
-}
-async function ydDownload(){
-  const r=await fetch("https://cloud-api.yandex.net/v1/disk/resources/download?path="+encodeURIComponent(YD.path),{headers:ydHeaders()});
-  if(r.status===404)return null;
+async function ghDownload(){
+  const r=await fetch(ghUrl(),{headers:ghHeaders()});
+  if(r.status===404){GH.sha=null;return null;}
   if(!r.ok){
-    const t=await r.text();
-    let msg="Диск ответил "+r.status;
-    try{const j=JSON.parse(t);if(j.message||j.description)msg+=": "+(j.description||j.message);}catch(e){}
+    let msg="GitHub ответил "+r.status;
+    try{const j=await r.json();if(j.message)msg+=": "+j.message;}catch(e){}
     throw new Error(msg);
   }
   const j=await r.json();
-  const f=await ydFetchFile(j.href);
-  const t=await f.text();
-  try{
-    return JSON.parse(t);
-  }catch(e){
-    throw new Error("Файл на Диске поврежден или это HTML-страница");
+  GH.sha=j.sha;
+  return JSON.parse(ghUnb64(j.content));
+}
+async function ghUpload(obj){
+  const body={message:"Обновление справочника",content:ghB64(JSON.stringify(obj,null,2))};
+  if(GH.sha)body.sha=GH.sha;
+  const r=await fetch(ghUrl(),{method:"PUT",headers:ghHeaders(),body:JSON.stringify(body)});
+  if(!r.ok){
+    let msg="Не удалось записать файл ("+r.status+")";
+    try{const j=await r.json();if(j.message)msg+=": "+j.message;}catch(e){}
+    throw new Error(msg);
   }
-}
-async function ydUpload(obj){
-  const r=await fetch("https://cloud-api.yandex.net/v1/disk/resources/upload?path="+encodeURIComponent(YD.path)+"&overwrite=true",{headers:ydHeaders()});
-  if(!r.ok)throw new Error("Диск ответил "+r.status+" на запрос загрузки");
   const j=await r.json();
-  const body=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"});
-  const p=await ydFetchFile(j.href,{method:"PUT",body});
-  if(!p.ok)throw new Error("Не удалось записать файл на Диск ("+p.status+")");
+  if(j.content&&j.content.sha)GH.sha=j.content.sha;
 }
-async function ydPull(){
-  if(!YD.token||YD.busy)return;
-  YD.busy=true;ydInject("Синхронизация…");
+async function ghPull(){
+  if(!GH.token||!GH.repo||GH.busy)return;
+  GH.busy=true;ghInject("Синхронизация…");
   try{
-    const cloud=await ydDownload();
+    const cloud=await ghDownload();
     if(cloud&&Array.isArray(cloud.records)){
       let added=0,upd=0;
       cloud.records.forEach(c=>{
@@ -905,46 +876,47 @@ async function ydPull(){
         else if(JSON.stringify(RECS[i])!==JSON.stringify(c)){RECS[i]=c;dbPut("records",c);upd++;}
       });
       if(added||upd)render();
-      await ydUpload({records:RECS,updated:new Date().toISOString()});
-      ydInject("Синхронизировано в "+new Date().toLocaleTimeString()+" — добавлено "+added+", обновлено "+upd);
+      await ghUpload({records:RECS,updated:new Date().toISOString()});
+      ghInject("Синхронизировано в "+new Date().toLocaleTimeString()+" — добавлено "+added+", обновлено "+upd);
     }else{
-      await ydUpload({records:RECS,updated:new Date().toISOString()});
-      ydInject("Синхронизировано: справочник выгружен на Диск");
+      await ghUpload({records:RECS,updated:new Date().toISOString()});
+      ghInject("Синхронизировано: справочник выгружен в репозиторий");
     }
-  }catch(e){ydInject("Ошибка синхронизации: "+e.message);}
-  YD.busy=false;
+  }catch(e){ghInject("Ошибка синхронизации: "+e.message);}
+  GH.busy=false;
 }
-function ydSoon(){
-  if(!YD.token)return;
-  clearTimeout(YD.timer);
-  YD.timer=setTimeout(ydPull,3000);
+function ghSoon(){
+  if(!GH.token)return;
+  clearTimeout(GH.timer);
+  GH.timer=setTimeout(ghPull,3000);
 }
-function ydInject(status){
+function ghInject(status){
   const m=$("#main-content");
   if(!m||VIEW!=="settings")return;
-  let el=$("#yd-card");
-  if(!el){el=document.createElement("div");el.className="card";el.id="yd-card";m.appendChild(el);}
-  el.innerHTML='<h3>☁ Яндекс Диск</h3>'
-    +(YD.token
-      ?'<p class="muted small">Подключен. В облако уходят только справочники. Персонажи, связи, инициатива и корзина остаются локальными.</p>'
-      :'<p class="muted small">В файл «data-records.json» на Диске будут храниться только справочники. Персонажи, связи, инициатива и корзина останутся локальными.</p>')
-    +'<div class="popup-row"><input id="yd-cid" placeholder="ClientID приложения" value="'+esc(ydCid())+'"><button class="btn btn-sm" onclick="localStorage.setItem(\'yd_client_id\',document.getElementById(\'yd-cid\').value.trim());toast(\'ClientID сохранен\')">Сохранить ID</button></div>'
-    +'<div class="popup-row"><input id="yd-wurl" placeholder="Адрес Worker (https://…workers.dev)" value="'+esc(ydWorker())+'"><button class="btn btn-sm" onclick="localStorage.setItem(\'yd_worker_url\',document.getElementById(\'yd-wurl\').value.trim());toast(\'Адрес Worker сохранен\')">Сохранить Worker</button></div>'
+  let el=$("#gh-card");
+  if(!el){el=document.createElement("div");el.className="card";el.id="gh-card";m.appendChild(el);}
+  el.innerHTML='<h3>🐙 Синхронизация справочников</h3>'
+    +(GH.token
+      ?'<p class="muted small">Подключено. В репозиторий уходят только справочники. Персонажи, связи, инициатива и корзина остаются локальными.</p>'
+      :'<p class="muted small">Справочники будут храниться в файле репозитория. Персонажи, связи, инициатива и корзина останутся локальными.</p>')
+    +'<div class="popup-row"><input id="gh-token" placeholder="Токен GitHub (ghp_…)" type="password" value="'+esc(GH.token)+'"><button class="btn btn-sm" onclick="localStorage.setItem(\'gh_token\',document.getElementById(\'gh-token\').value.trim());toast(\'Токен сохранен\')">Сохранить токен</button></div>'
+    +'<div class="popup-row"><input id="gh-repo" placeholder="имя-аккаунта/имя-репозитория" value="'+esc(GH.repo)+'"><button class="btn btn-sm" onclick="localStorage.setItem(\'gh_repo\',document.getElementById(\'gh-repo\').value.trim());toast(\'Репозиторий сохранен\')">Сохранить репозиторий</button></div>'
+    +'<div class="popup-row"><input id="gh-path" placeholder="имя файла (по умолчанию data-records.json)" value="'+esc(GH.path)+'"><button class="btn btn-sm" onclick="localStorage.setItem(\'gh_path\',document.getElementById(\'gh-path\').value.trim()||\'data-records.json\');toast(\'Путь сохранен\')">Сохранить путь</button></div>'
     +'<div class="popup-row">'
-    +(YD.token
-      ?'<button class="btn" onclick="ydPull()">↻ Синхронизировать</button><button class="btn btn-danger" onclick="ydLogout()">Отключить</button>'
-      :'<button class="btn btn-primary" onclick="ydLogin()">Подключить Диск</button>')
+    +(GH.token
+      ?'<button class="btn" onclick="ghPull()">↻ Синхронизировать</button><button class="btn btn-danger" onclick="localStorage.removeItem(\'gh_token\');GH.token=\'\';ghInject();toast(\'Отключено\')">Отключить</button>'
+      :'<p class="muted small">Вставь токен и имя репозитория, затем нажми «Сохранить токен» и «Сохранить репозиторий».</p>')
     +'</div>'
     +(status?'<p class="muted small">'+esc(status)+'</p>':'');
 }
 (function(){
   const _render=render;
-  window.render=function(){_render();ydInject();};
+  window.render=function(){_render();ghInject();};
   ["saveRecordForm","moveToTrash","restoreFromTrash","deleteFromTrash"].forEach(fn=>{
     if(typeof window[fn]==="function"){
       const orig=window[fn];
-      window[fn]=function(){const r=orig.apply(this,arguments);ydSoon();return r;};
+      window[fn]=function(){const r=orig.apply(this,arguments);ghSoon();return r;};
     }
   });
 })();
-setTimeout(()=>{ydCatchToken();if(YD.token)ydPull();},1500);
+setTimeout(()=>{if(GH.token)ghPull();},1500);
