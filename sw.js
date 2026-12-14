@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dnd-cache-v44';
+const CACHE_NAME = 'dnd-cache-v45';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icon.png'];
 
 self.addEventListener('install', (e) => {
