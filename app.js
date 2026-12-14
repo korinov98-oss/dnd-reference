@@ -841,6 +841,25 @@ function ydLogin(){
   location.href="https://oauth.yandex.ru/authorize?response_type=token&client_id="+encodeURIComponent(cid)+"&redirect_uri="+encodeURIComponent(location.origin+location.pathname);
 }
 function ydLogout(){localStorage.removeItem("yd_token");YD.token="";ydInject();toast("Диск отключен");}
+function ydProxyList(href){
+  return [
+    "https://corsproxy.io/?url="+encodeURIComponent(href),
+    "https://api.allorigins.win/raw?url="+encodeURIComponent(href)
+  ];
+}
+async function ydFetchFile(href,opts){
+  try{
+    const f=await fetch(href,opts);
+    if(f.ok)return f;
+  }catch(e){}
+  for(const u of ydProxyList(href)){
+    try{
+      const f=await fetch(u,opts);
+      if(f.ok)return f;
+    }catch(e){}
+  }
+  throw new Error("Не удалось получить файл с Диска — прямая ссылка и посредники не ответили");
+}
 
 async function ydDownload(){
   const r=await fetch("https://cloud-api.yandex.net/v1/disk/resources/download?path="+encodeURIComponent(YD.path),{headers:ydHeaders()});
@@ -852,32 +871,18 @@ async function ydDownload(){
     throw new Error(msg);
   }
   const j=await r.json();
-  let f;
-  try{
-    f=await fetch(j.href);
-  }catch(e){
-    // CORS: сервер Яндекса не отдаёт содержимое чужим страницам — качаем через посредника
-    f=await fetch("https://corsproxy.io/?url="+encodeURIComponent(j.href));
-  }
-  if(!f.ok)throw new Error("Файл не скачался (ответ "+f.status+")");
+  const f=await ydFetchFile(j.href);
   const t=await f.text();
   try{return JSON.parse(t);}
   catch(e){throw new Error("Файл на Диске поврежден или это HTML-страница");}
-}
 
 async function ydUpload(obj){
   const r=await fetch("https://cloud-api.yandex.net/v1/disk/resources/upload?path="+encodeURIComponent(YD.path)+"&overwrite=true",{headers:ydHeaders()});
   if(!r.ok)throw new Error("Диск ответил "+r.status+" на запрос загрузки");
   const j=await r.json();
   const body=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"});
-  let p;
-  try{
-    p=await fetch(j.href,{method:"PUT",body});
-  }catch(e){
-    p=await fetch("https://corsproxy.io/?url="+encodeURIComponent(j.href),{method:"PUT",body});
-  }
-  if(!p.ok)throw new Error("Не удалось записать файл на Диск ("+p.status+")");
-}
+  const p=await ydFetchFile(j.href,{method:"PUT",body});
+
 
 async function ydPull(){
   if(!YD.token||YD.busy)return;
