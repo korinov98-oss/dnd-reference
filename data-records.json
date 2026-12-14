@@ -1,4 +1,15 @@
 {
-  "records": [],
-  "updated": "2026-12-14T12:26:07.180Z"
+  "records": [
+    {
+      "id": "id-mxhdjuho-pg9v6qq",
+      "kind": "race",
+      "name": "Человек",
+      "desc": "тест",
+      "tags": [
+        "тест"
+      ],
+      "images": []
+    }
+  ],
+  "updated": "2026-12-14T12:30:41.841Z"
 }
