@@ -871,12 +871,13 @@ async function ghPull(){
   try{
     const cloud=await ghDownload();
     if(cloud&&Array.isArray(cloud.records)){
-      let added=0,upd=0;
+          let added=0,upd=0;
       cloud.records.forEach(c=>{
+        if(TRASH.some(t=>t.id===c.id))return;
         const i=RECS.findIndex(x=>x.id===c.id);
         if(i<0){RECS.push(c);dbPut("records",c);added++;}
-        else if(JSON.stringify(RECS[i])!==JSON.stringify(c)){RECS[i]=c;dbPut("records",c);upd++;}
       });
+
       if(added||upd)render();
       await ghUpload({records:RECS,updated:new Date().toISOString()});
       ghInject("Синхронизировано в "+new Date().toLocaleTimeString()+" — добавлено "+added+", обновлено "+upd);
