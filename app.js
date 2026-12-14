@@ -5,6 +5,7 @@ const KINDS={races:{n:"Расы",i:"🧝"},subraces:{n:"Подрасы",i:"🧬"
 const STORES=["records","characters","links","initiative","trash","settings"];
 const ABILS=[["str","Сила"],["dex","Ловкость"],["con","Телосложение"],["int","Интеллект"],["wis","Мудрость"],["cha","Харизма"]];
 let DB=null,RECS=[],CHARS=[],LINKS=[],TRASH=[],INIT={id:"main",participants:[],current:null,round:1},FOLDER_HANDLE=null;
+let CHAR_CAT="pc";
 let VIEW="dashboard",REF_KIND="races",FS_TIMER=null,TOAST_T=null;
 const $=s=>document.querySelector(s);
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
@@ -268,14 +269,13 @@ function saveRecordForm(ev,kind,id){
 
 /* ===== Персонажи ===== */
 function viewChars(){
-  return '<div class="view-head"><h2>🎭 Персонажи</h2><button class="btn btn-primary" onclick="openCharForm(null)">+ Новый персонаж</button></div>'+
-    '<div class="toolbar"><input class="search-input" id="char-search" placeholder="Поиск персонажей..." oninput="renderCharCards()"></div>'+
-    '<div id="char-cards"></div>';
-}
+  return '<div class="view-head"><h2>🎭 Персонажи</h2><div><button class="btn btn-sm '+(CHAR_CAT==="pc"?"btn-primary":"")+'" onclick="setCharCat(\'pc\')">Игровые</button> <button class="btn btn-sm '+(CHAR_CAT==="npc"?"btn-primary":"")+'" onclick="setCharCat(\'npc\')">Неигровые</button> <button class="btn btn-primary" onclick="openCharForm(null)">+ Новый персонаж</button></div></div>'+
+function setCharCat(cat){CHAR_CAT=cat;render();}
 function renderCharCards(){
   const box=$("#char-cards");if(!box)return;
   const q=($("#char-search")?$("#char-search").value:"").trim().toLowerCase();
-  let list=CHARS.slice();
+  let list=CHARS.slice().filter(c=>(c.cat||"pc")===CHAR_CAT);
+
   if(q)list=list.filter(c=>(c.name||"").toLowerCase().includes(q));
   list.sort((a,b)=>(a.name||"").localeCompare(b.name||"","ru"));
   box.innerHTML=list.map(charCard).join("")||'<p class="muted">Персонажей нет. Создайте первого!</p>';
@@ -354,6 +354,7 @@ function openCharForm(id){
     '<label>Описание<textarea id="cf-desc" rows="4">'+esc(c?c.desc:"")+'</textarea></label>'+
     '<label>Изображения<input type="file" id="cf-images" multiple accept="image/*" onchange="previewFormImages(this)"></label>'+
     '<div class="thumb-row" id="rf-previews"></div>'+
+    '<div class="popup-row"><label>Категория</label><select id="char-cat"><option value="pc"'+(((c&&c.cat)||"pc")==="pc"?" selected":"")+'>Игровой</option><option value="npc"'+((c&&c.cat)==="npc"?" selected":"")+'>Неигровой</option></select></div>'+ 
     '<div class="popup-actions"><button type="submit" class="btn btn-primary">💾 Сохранить</button><button type="button" class="btn" onclick="closeModal()">Отмена</button></div></form>');
   window._rfImages=[];
   if(c){filterSub("#cf-subrace","#cf-race");filterSub("#cf-subclass","#cf-class");}
@@ -383,6 +384,7 @@ function saveCharForm(ev,id){
   ABILS.forEach(a=>{c.abil[a[0]]=Number($("#cf-"+a[0]).value||10);});
   c.desc=$("#cf-desc").value.trim();
   c.images=(c.images||[]).concat(window._rfImages||[]);
+  c.cat=document.getElementById("char-cat")?document.getElementById("char-cat").value:"pc";
   if(isNew)CHARS.push(c);
   dbPut("characters",c).then(()=>{fsDebounce();closeModal();render();toast("Сохранено");});
 }
