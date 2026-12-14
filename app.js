@@ -109,7 +109,7 @@ function viewDash(){
     {ico:"📚",n:RECS.length,t:"Справочники",d:"Создайте первую запись",v:"refs"},
     {ico:"🎭",n:CHARS.length,t:"Персонажи",d:"Создайте персонажа",v:"characters"},
     {ico:"⚔️",n:INIT.participants.length,t:"Инициатива",d:"Бой не начался",v:"initiative"},
-    {ico:"🕸",n:LINKS.length,t:"Связи",d:"Свяжите записи",v:"graph"},
+   {ico:"🕸",n:LINKS.filter(l=>refAlive(l.a)&&refAlive(l.b)).length,t:"Связи",d:"Свяжите записи",v:"graph"},
     {ico:"🗑",n:TRASH.length,t:"Корзина",d:"Пусто",v:"trash"}
   ];
   return '<div class="view-head"><h2>🏠 Главная</h2></div><div class="dash-grid">'
