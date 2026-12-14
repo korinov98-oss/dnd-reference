@@ -873,7 +873,7 @@ async function ghPull(){
     if(cloud&&Array.isArray(cloud.records)){
           let added=0,upd=0;
       cloud.records.forEach(c=>{
-        if(TRASH.some(t=>t.id===c.id))return;
+             if(TRASH.some(t=>t.data&&t.data.id===c.id))return;
         const i=RECS.findIndex(x=>x.id===c.id);
         if(i<0){RECS.push(c);dbPut("records",c);added++;}
       });
