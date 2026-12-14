@@ -1,14 +1,6 @@
 {
   "records": [
     {
-      "id": "idmxndefct9z0n8k",
-      "kind": "races",
-      "images": [],
-      "name": "Человек",
-      "desc": "Сом",
-      "tags": []
-    },
-    {
       "id": "idmxndeu7qgye1il",
       "kind": "subraces",
       "images": [],
@@ -18,5 +10,5 @@
       "parent": "idmxndefct9z0n8k"
     }
   ],
-  "updated": "2026-12-14T14:32:07.121Z"
+  "updated": "2026-12-14T14:32:53.794Z"
 }
