@@ -21,7 +21,7 @@ function kindLabel(ref){return ref.t==="char"?"Персонаж":KIND_NAME(ref.k
 function linkName(ref){const o=ref.t==="char"?charById(ref.id):recById(ref.id);return o?(o.name||"(без названия)"):"?";}
 function abilMod(v){return Math.floor((Number(v||10)-10)/2);}
 function fmtMod(m){return (m>=0?"+":"")+m;}
-function dbOpenNoVer(){return new Promise((res,rej)=>{const r=indexedDB.open("dnd-reference");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error||new Error("IndexedDB недоступна"));});}
+function dbOpenNoVer(){return new Promise((res,rej)=>{const r=indexedDB.open("dnd-ref");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error||new Error("IndexedDB недоступна"));});}
 async function openDB(){
   DB=await dbOpenNoVer();
   const have=new Set([...DB.objectStoreNames]);
@@ -30,7 +30,7 @@ async function openDB(){
   DB.close();
   const ver=(DB.version||1)+1;
   DB=await new Promise((res,rej)=>{
-    const r=indexedDB.open("dnd-reference",ver);
+    const r=indexedDB.open("dnd-ref",ver);
     r.onupgradeneeded=()=>{missing.forEach(s=>{if(!r.result.objectStoreNames.contains(s))r.result.createObjectStore(s,{keyPath:"id"});});};
     r.onsuccess=()=>res(r.result);
     r.onerror=()=>rej(r.error||new Error("Не удалось открыть базу"));
@@ -67,7 +67,7 @@ async function loadAll(){
 function dbPut(name,val){return new Promise((res,rej)=>{const tx=DB.transaction(name,"readwrite");tx.objectStore(name).put(val);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}
 function dbDel(name,id){return new Promise(res=>{try{const tx=DB.transaction(name,"readwrite");tx.objectStore(name).delete(id);tx.oncomplete=res;tx.onerror=res;}catch(e){res();}});}
 function saveInit(){return dbPut("initiative",INIT);}
-function exportData(){return JSON.stringify({app:"dnd-reference",version:2,exported:new Date().toISOString(),records:RECS,characters:CHARS,links:LINKS,trash:TRASH,initiative:INIT},null,2);}
+function exportData(){return JSON.stringify({app:"dnd-ref",version:2,exported:new Date().toISOString(),records:RECS,characters:CHARS,links:LINKS,trash:TRASH,initiative:INIT},null,2);}
 function toast(msg){
   let t=$("#toast");
   if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.appendChild(t);}
@@ -719,7 +719,7 @@ function doExport(){
   const blob=new Blob([exportData()],{type:"application/json"});
   const a=document.createElement("a");
   a.href=URL.createObjectURL(blob);
-  a.download="dnd-reference-"+new Date().toISOString().slice(0,10)+".json";
+  a.download="dnd-ref-"+new Date().toISOString().slice(0,10)+".json";
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   toast("Экспортировано");
@@ -730,7 +730,7 @@ function doImport(input){
   rd.onload=()=>{
     let d;
     try{d=JSON.parse(rd.result);}catch(e){toast("Файл не читается");return;}
-    if(!d||d.app!=="dnd-reference"){toast("Это не файл справочника");return;}
+    if(!d||d.app!=="dnd-ref"){toast("Это не файл справочника");return;}
     if(!confirm("Заменить все текущие данные импортируемыми?"))return;
     const stNames=["records","characters","links","initiative","trash"];
     new Promise((res,rej)=>{
