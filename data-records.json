@@ -1,4 +1,13 @@
 {
-  "records": [],
-  "updated": "2026-12-14T14:30:51.411Z"
+  "records": [
+    {
+      "id": "idmxndefct9z0n8k",
+      "kind": "races",
+      "images": [],
+      "name": "Человек",
+      "desc": "Сом",
+      "tags": []
+    }
+  ],
+  "updated": "2026-12-14T14:31:00.640Z"
 }
