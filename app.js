@@ -270,6 +270,9 @@ function saveRecordForm(ev,kind,id){
 /* ===== Персонажи ===== */
 function viewChars(){
   return '<div class="view-head"><h2>🎭 Персонажи</h2><div><button class="btn btn-sm '+(CHAR_CAT==="pc"?"btn-primary":"")+'" onclick="setCharCat(\'pc\')">Игровые</button> <button class="btn btn-sm '+(CHAR_CAT==="npc"?"btn-primary":"")+'" onclick="setCharCat(\'npc\')">Неигровые</button> <button class="btn btn-primary" onclick="openCharForm(null)">+ Новый персонаж</button></div></div>'+
+    '<input id="char-search" class="input" placeholder="Поиск персонажа…" oninput="renderCharCards()">'+
+    '<div id="char-cards" class="cards"></div>';
+}
 function setCharCat(cat){CHAR_CAT=cat;render();}
 function renderCharCards(){
   const box=$("#char-cards");if(!box)return;
