@@ -860,7 +860,6 @@ async function ydFetchFile(href,opts){
   }
   throw new Error("Не удалось получить файл с Диска — прямая ссылка и посредники не ответили");
 }
-
 async function ydDownload(){
   const r=await fetch("https://cloud-api.yandex.net/v1/disk/resources/download?path="+encodeURIComponent(YD.path),{headers:ydHeaders()});
   if(r.status===404)return null;
@@ -873,16 +872,20 @@ async function ydDownload(){
   const j=await r.json();
   const f=await ydFetchFile(j.href);
   const t=await f.text();
-  try{return JSON.parse(t);}
-  catch(e){throw new Error("Файл на Диске поврежден или это HTML-страница");}
-
+  try{
+    return JSON.parse(t);
+  }catch(e){
+    throw new Error("Файл на Диске поврежден или это HTML-страница");
+  }
+}
 async function ydUpload(obj){
   const r=await fetch("https://cloud-api.yandex.net/v1/disk/resources/upload?path="+encodeURIComponent(YD.path)+"&overwrite=true",{headers:ydHeaders()});
   if(!r.ok)throw new Error("Диск ответил "+r.status+" на запрос загрузки");
   const j=await r.json();
   const body=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"});
   const p=await ydFetchFile(j.href,{method:"PUT",body});
-
+  if(!p.ok)throw new Error("Не удалось записать файл на Диск ("+p.status+")");
+}
 
 async function ydPull(){
   if(!YD.token||YD.busy)return;
