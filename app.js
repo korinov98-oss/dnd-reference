@@ -221,7 +221,7 @@ function openRecordForm(kind,id){
     +'<label>Урон<input id="rf-damage" value="'+esc((r&&r.damage)||"")+'"></label>'
     +'</div>':"";
   openModal('<div class="popup-head"><b>'+(id?"Редактировать:":"Новая запись:")+" "+esc(KIND_NAME(kind))+'</b><button class="icon-btn" onclick="closeModal()">✕</button></div>'+
-    '<form id="rec-form" onsubmit="saveRecordForm(event,\''+kind+'\','+(id?'\''+id+'\'':'null')+'))">'+
+    '<form id="rec-form" onsubmit="saveRecordForm(event,\''+kind+'\','+(id?'\''+id+'\'':'null')+')">'+
     '<label>Название<input id="rf-name" required maxLength="120" value="'+esc((r&&r.name)||"")+'"></label>'+
     '<label>Описание<textarea id="rf-desc" rows="5">'+esc((r&&r.desc)||"")+'</textarea></label>'+
     '<label>Теги (через запятую)<input id="rf-tags" value="'+esc(((r&&r.tags)||[]).join(", "))+'"></label>'+
