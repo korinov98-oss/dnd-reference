@@ -2,7 +2,7 @@
   "records": [
     {
       "id": "id-mxhdjuho-pg9v6qq",
-      "kind": "race",
+     "kind": "races",
       "name": "Человек",
       "desc": "тест",
       "tags": [
