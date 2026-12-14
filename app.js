@@ -822,3 +822,98 @@ async function boot(){
   if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+/* ===== Синхронизация справочников с Яндекс Диском ===== */
+const YD={token:localStorage.getItem("yd_token")||"",path:"disk:/Приложения/DnD Справочник/data-records.json",busy:false,timer:null};
+const ydCid=()=>localStorage.getItem("yd_client_id")||"";
+function ydHeaders(){return{Authorization:"OAuth "+YD.token};}
+
+function ydCatchToken(){
+  if(location.hash.indexOf("access_token")>=0){
+    const p=new URLSearchParams(location.hash.slice(1));
+    const t=p.get("access_token");
+    if(t){localStorage.setItem("yd_token",t);YD.token=t;toast("Диск подключен");}
+    history.replaceState(null,"",location.pathname+location.search);
+  }
+}
+function ydLogin(){
+  const cid=ydCid();
+  if(!cid){toast("Вставьте ClientID и сохраните его");return;}
+  location.href="https://oauth.yandex.ru/authorize?response_type=token&client_id="+encodeURIComponent(cid)+"&redirect_uri="+encodeURIComponent(location.origin+location.pathname);
+}
+function ydLogout(){localStorage.removeItem("yd_token");YD.token="";ydInject();toast("Диск отключен");}
+
+async function ydDownload(){
+  const r=await fetch("https://cloud-api.yandex.net/v1/disk/resources/download?path="+encodeURIComponent(YD.path),{headers:ydHeaders()});
+  if(r.status===404)return null;
+  if(!r.ok)throw new Error("Диск ответил "+r.status);
+  const j=await r.json();
+  const f=await fetch(j.href);
+  if(!f.ok)return null;
+  return await f.json();
+}
+async function ydUpload(obj){
+  const r=await fetch("https://cloud-api.yandex.net/v1/disk/resources/upload?path="+encodeURIComponent(YD.path)+"&overwrite=true",{headers:ydHeaders()});
+  if(!r.ok)throw new Error("Диск ответил "+r.status);
+  const j=await r.json();
+  const p=await fetch(j.href,{method:"PUT",body:new Blob([JSON.stringify(obj,null,2)],{type:"application/json"})});
+  if(!p.ok)throw new Error("Не удалось записать файл ("+p.status+")");
+}
+async function ydPull(){
+  if(!YD.token||YD.busy)return;
+  YD.busy=true;ydInject("Синхронизация…");
+  try{
+    const cloud=await ydDownload();
+    if(cloud&&Array.isArray(cloud.records)){
+      let added=0,upd=0;
+      cloud.records.forEach(c=>{
+        const i=RECS.findIndex(x=>x.id===c.id);
+        if(i<0){RECS.push(c);dbPut("records",c);added++;}
+        else if(JSON.stringify(RECS[i])!==JSON.stringify(c)){RECS[i]=c;dbPut("records",c);upd++;}
+      });
+      if(added||upd)render();
+      await ydUpload({records:RECS,updated:new Date().toISOString()});
+      ydInject("Синхронизировано в "+new Date().toLocaleTimeString()+" — добавлено "+added+", обновлено "+upd);
+    }else{
+      await ydUpload({records:RECS,updated:new Date().toISOString()});
+      ydInject("Синхронизировано: справочник выгружен на Диск");
+    }
+  }catch(e){ydInject("Ошибка синхронизации: "+e.message);}
+  YD.busy=false;
+}
+function ydSoon(){
+  if(!YD.token)return;
+  clearTimeout(YD.timer);
+  YD.timer=setTimeout(ydPull,3000);
+}
+
+/* Карточка в Настройках */
+function ydInject(status){
+  const m=$("#main-content");
+  if(!m||VIEW!=="settings")return;
+  let el=$("#yd-card");
+  if(!el){el=document.createElement("div");el.className="card";el.id="yd-card";m.appendChild(el);}
+  el.innerHTML='<h3>☁ Яндекс Диск</h3>'
+    +(YD.token
+      ?'<p class="muted small">Подключен. В облако уходят только справочники. Персонажи, связи, инициатива и корзина остаются локальными.</p>'
+      :'<p class="muted small">В файл «data-records.json» на Диске будут храниться только справочники. Персонажи, связи, инициатива и корзина останутся локальными.</p>')
+    +'<div class="popup-row"><input id="yd-cid" placeholder="ClientID приложения" value="'+esc(ydCid())+'"><button class="btn btn-sm" onclick="localStorage.setItem(\'yd_client_id\',document.getElementById(\'yd-cid\').value.trim());toast(\'ClientID сохранен\')">Сохранить ID</button></div>'
+    +'<div class="popup-row">'
+    +(YD.token
+      ?'<button class="btn" onclick="ydPull()">↻ Синхронизировать</button><button class="btn btn-danger" onclick="ydLogout()">Отключить</button>'
+      :'<button class="btn btn-primary" onclick="ydLogin()">Подключить Диск</button>')
+    +'</div>'
+    +(status?'<p class="muted small">'+esc(status)+'</p>':'');
+}
+
+/* Подключение к существующим функциям */
+(function(){
+  const _render=render;
+  window.render=function(){_render();ydInject();};
+  ["saveRecordForm","moveToTrash","restoreFromTrash","deleteFromTrash"].forEach(fn=>{
+    if(typeof window[fn]==="function"){
+      const orig=window[fn];
+      window[fn]=function(){const r=orig.apply(this,arguments);ydSoon();return r;};
+    }
+  });
+})();
+setTimeout(()=>{ydCatchToken();if(YD.token)ydPull();},1500);
