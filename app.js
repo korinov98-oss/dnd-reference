@@ -180,9 +180,11 @@ function delLink(lid){
 function linkRowsHtml(type,id){
   return linksOf(type,id).map(l=>{
     const o=otherEnd(l,type,id);
-    return '<div class="link-row"><span class="link-type">'+esc(kindLabel(o))+'</span>'+
+        return '<div class="link-row"><span class="link-type">'+esc(kindLabel(o))+'</span>'+
       '<a href="#" onclick="openLinked(\''+o.t+'\',\''+(o.t==="char"?"":o.k)+'\',\''+o.id+'\');return false;">'+esc(linkName(o))+'</a>'+
+      (l.note?'<span class="muted small">✨ '+esc(l.note)+'</span>':'')+
       '<button class="btn btn-sm" onclick="delLink(\''+l.id+'\')">✕</button></div>';
+
   }).join("");
 }
 function renderLinksBlock(type,id){
@@ -504,13 +506,13 @@ function startGraph(){
   LINKS.forEach(l=>{
     if(refAlive(l.a)&&refAlive(l.b)){
       const ai=map[l.a.t+"|"+l.a.id],bi=map[l.b.t+"|"+l.b.id];
-      if(ai!==undefined&&bi!==undefined&&ai!==bi)edges.push({ai:ai,bi:bi});
+      if(ai!==undefined&&bi!==undefined&&ai!==bi)edges.push({ai:ai,bi:bi,note:l.note||""});
     }
   });
   const deg={};
   edges.forEach(e=>{deg[e.ai]=(deg[e.ai]||0)+1;deg[e.bi]=(deg[e.bi]||0)+1;});
   nodes.forEach((nd,i)=>{nd.r=8+Math.min((deg[i]||0)*2.5,22);});
-  window._G={nodes:nodes,edges:edges,W:W,H:H,cv:cv,ctx:cv.getContext("2d"),hover:-1,drag:-1,moved:false,anim:null};
+ window._G={nodes:nodes,edges:edges,W:W,H:H,cv:cv,ctx:cv.getContext("2d"),hover:-1,hoverEdge:-1,drag:-1,moved:false,anim:null};
   cv.onmousemove=graphMouseMove;
   cv.onmousedown=e=>{const g=window._G;if(!g)return;g.drag=hitNode(e.offsetX,e.offsetY);g.moved=false;};
   cv.onmouseleave=()=>{const g=window._G;if(!g)return;g.hover=-1;hideTip();};
@@ -543,10 +545,41 @@ function graphMouseMove(e){
     hideTip();drawGraph();
     return;
   }
-  g.hover=hitNode(e.offsetX,e.offsetY);
-  g.cv.style.cursor=g.hover>=0?"pointer":"default";
-  if(g.hover>=0)showTip(g.hover,e.offsetX,e.offsetY);else hideTip();
+   g.hover=hitNode(e.offsetX,e.offsetY);
+  g.hoverEdge=(g.hover<0)?hitLink(e.offsetX,e.offsetY):-1;
+  g.cv.style.cursor=(g.hover>=0||g.hoverEdge>=0)?"pointer":"default";
+  if(g.hover>=0)showTip(g.hover,e.offsetX,e.offsetY);
+  else if(g.hoverEdge>=0)showEdgeTip(g.hoverEdge,e.offsetX,e.offsetY);
+  else hideTip();
+  function distToSeg(px,py,ax,ay,bx,by){
+  const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;
+  let t=L2?((px-ax)*dx+(py-ay)*dy)/L2:0;
+  t=Math.max(0,Math.min(1,t));
+  return Math.hypot(px-(ax+t*dx),py-(ay+t*dy));
 }
+function hitLink(x,y){
+  const g=window._G;if(!g)return -1;
+  for(let i=0;i<g.edges.length;i++){
+    const a=g.nodes[g.edges[i].ai],b=g.nodes[g.edges[i].bi];
+    if(distToSeg(x,y,a.x,a.y,b.x,b.y)<7)return i;
+  }
+  return -1;
+}
+function showEdgeTip(i,x,y){
+  const g=window._G;if(!g)return;
+  const tip=$("#graph-tip");if(!tip)return;
+  const note=g.edges[i].note;
+  if(!note){hideTip();return;}
+  tip.innerHTML='<b>'+esc(note)+'</b>';
+  tip.classList.remove("hidden");
+  const wrap=$("#graph-wrap");
+  let tx=x+16,ty=y+16;
+  if(wrap&&tx+240>wrap.clientWidth)tx=x-250;
+  if(wrap&&ty+180>wrap.clientHeight)ty=y-170;
+  tip.style.left=Math.max(4,tx)+"px";
+  tip.style.top=Math.max(4,ty)+"px";
+}
+
 window.addEventListener("mouseup",()=>{
   const g=window._G;if(!g||g.drag<0)return;
   const d=g.drag;g.drag=-1;
@@ -571,14 +604,14 @@ function physics(){
       }
     }
   }
-  g.edges.forEach(e=>{
-    const a=ns[e.ai],b=ns[e.bi];
-    const dx=b.x-a.x,dy=b.y-a.y;
-    const d=Math.sqrt(dx*dx+dy*dy)||1;
-    const f=(d-150)*0.015;
-    a.x+=dx/d*f;a.y+=dy/d*f;
-    b.x-=dx/d*f;b.y-=dy/d*f;
+   g.edges.forEach((e,i)=>{
+    const a=g.nodes[e.ai],b=g.nodes[e.bi];
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+    if(i===g.hoverEdge){ctx.strokeStyle="#ffffff";ctx.lineWidth=2;}
+    else{ctx.strokeStyle="rgba(137,180,250,0.35)";ctx.lineWidth=1.2;}
+    ctx.stroke();
   });
+
   ns.forEach((nd,i)=>{
     if(g.drag===i)return;
     nd.vx=(nd.vx||0)+(g.W/2-nd.x)*0.0008;
