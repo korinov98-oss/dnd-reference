@@ -825,6 +825,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 /* ===== Синхронизация справочников с Яндекс Диском ===== */
 const YD={token:localStorage.getItem("yd_token")||"",path:"disk:/Приложения/DnD Справочник/data-records.json",busy:false,timer:null};
 const ydCid=()=>localStorage.getItem("yd_client_id")||"";
+const ydWorker=()=>localStorage.getItem("yd_worker_url")||"";
 function ydHeaders(){return{Authorization:"OAuth "+YD.token};}
 
 function ydCatchToken(){
@@ -841,24 +842,29 @@ function ydLogin(){
   location.href="https://oauth.yandex.ru/authorize?response_type=token&client_id="+encodeURIComponent(cid)+"&redirect_uri="+encodeURIComponent(location.origin+location.pathname);
 }
 function ydLogout(){localStorage.removeItem("yd_token");YD.token="";ydInject();toast("Диск отключен");}
+
 function ydProxyList(href){
   return [
-    "https://corsproxy.io/?url="+encodeURIComponent(href),
-    "https://api.allorigins.win/raw?url="+encodeURIComponent(href)
+    "https://api.allorigins.win/raw?url="+encodeURIComponent(href),
+    "https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(href)
   ];
 }
 async function ydFetchFile(href,opts){
-  try{
-    const f=await fetch(href,opts);
-    if(f.ok)return f;
-  }catch(e){}
-  for(const u of ydProxyList(href)){
+  opts=opts||{};
+  try{const f=await fetch(href,opts);if(f.ok)return f;}catch(e){}
+  const w=ydWorker();
+  if(w){
     try{
-      const f=await fetch(u,opts);
+      const h=new Headers(opts.headers||{});
+      h.set("x-auth",ydHeaders().Authorization);
+      const f=await fetch(w+"?url="+encodeURIComponent(href),{method:opts.method||"GET",headers:h,body:opts.body});
       if(f.ok)return f;
     }catch(e){}
   }
-  throw new Error("Не удалось получить файл с Диска — прямая ссылка и посредники не ответили");
+  for(const u of ydProxyList(href)){
+    try{const f=await fetch(u,opts);if(f.ok)return f;}catch(e){}
+  }
+  throw new Error("Не удалось получить файл с Диска — прямая ссылка, Worker и посредники не ответили");
 }
 async function ydDownload(){
   const r=await fetch("https://cloud-api.yandex.net/v1/disk/resources/download?path="+encodeURIComponent(YD.path),{headers:ydHeaders()});
@@ -886,7 +892,6 @@ async function ydUpload(obj){
   const p=await ydFetchFile(j.href,{method:"PUT",body});
   if(!p.ok)throw new Error("Не удалось записать файл на Диск ("+p.status+")");
 }
-
 async function ydPull(){
   if(!YD.token||YD.busy)return;
   YD.busy=true;ydInject("Синхронизация…");
@@ -914,8 +919,6 @@ function ydSoon(){
   clearTimeout(YD.timer);
   YD.timer=setTimeout(ydPull,3000);
 }
-
-/* Карточка в Настройках */
 function ydInject(status){
   const m=$("#main-content");
   if(!m||VIEW!=="settings")return;
@@ -926,6 +929,7 @@ function ydInject(status){
       ?'<p class="muted small">Подключен. В облако уходят только справочники. Персонажи, связи, инициатива и корзина остаются локальными.</p>'
       :'<p class="muted small">В файл «data-records.json» на Диске будут храниться только справочники. Персонажи, связи, инициатива и корзина останутся локальными.</p>')
     +'<div class="popup-row"><input id="yd-cid" placeholder="ClientID приложения" value="'+esc(ydCid())+'"><button class="btn btn-sm" onclick="localStorage.setItem(\'yd_client_id\',document.getElementById(\'yd-cid\').value.trim());toast(\'ClientID сохранен\')">Сохранить ID</button></div>'
+    +'<div class="popup-row"><input id="yd-wurl" placeholder="Адрес Worker (https://…workers.dev)" value="'+esc(ydWorker())+'"><button class="btn btn-sm" onclick="localStorage.setItem(\'yd_worker_url\',document.getElementById(\'yd-wurl\').value.trim());toast(\'Адрес Worker сохранен\')">Сохранить Worker</button></div>'
     +'<div class="popup-row">'
     +(YD.token
       ?'<button class="btn" onclick="ydPull()">↻ Синхронизировать</button><button class="btn btn-danger" onclick="ydLogout()">Отключить</button>'
@@ -933,8 +937,6 @@ function ydInject(status){
     +'</div>'
     +(status?'<p class="muted small">'+esc(status)+'</p>':'');
 }
-
-/* Подключение к существующим функциям */
 (function(){
   const _render=render;
   window.render=function(){_render();ydInject();};
