@@ -1,15 +1,4 @@
 {
-  "records": [
-    {
-      "id": "id-mxhdjuho-pg9v6qq",
-      "kind": "races",
-      "name": "Человек",
-      "desc": "тест",
-      "tags": [
-        "тест"
-      ],
-      "images": []
-    }
-  ],
-  "updated": "2026-12-14T14:24:17.722Z"
+  "records": [],
+  "updated": "2026-12-14T14:24:24.046Z"
 }
