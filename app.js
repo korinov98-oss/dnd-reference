@@ -13,12 +13,14 @@ function KIND_NAME(t){return t==="char"?"Персонаж":(KINDS[t]?KINDS[t].n:
 function KIND_ICON(t){return t==="char"?"🎭":(KINDS[t]?KINDS[t].i:"📄");}
 function recById(id){return RECS.find(r=>r.id===id);}
 function charById(id){return CHARS.find(c=>c.id===id);}
-function refAlive(ref){return ref?(ref.t==="char"?!!charById(ref.id):!!recById(ref.id)):false;}
-function refKey(r){return r.t+"|"+r.id;}
-function linksOf(type,id){const key=type+"|"+id;return LINKS.filter(l=>refKey(l.a)===key||refKey(l.b)===key);}
-function otherEnd(l,type,id){const key=type+"|"+id;return refKey(l.a)===key?l.b:l.a;}
+function normRef(r,flatT,flatId){if(r)return r;return flatT?{t:(flatT==="char"?"char":"rec"),k:flatT,id:flatId}:null;}
+function refAlive(ref,flatT,flatId){const r=normRef(ref,flatT,flatId);return r?(r.t==="char"?!!charById(r.id):!!recById(r.id)):false;}
+function refKey(r,flatT,flatId){const rr=normRef(r,flatT,flatId);return rr?(rr.t+"|"+rr.id):"?";}
+function linksOf(type,id){const key=type+"|"+id;return LINKS.filter(l=>refKey(l.a,l.aType,l.aId)===key||refKey(l.b,l.bType,l.bId)===key);}
+function otherEnd(l,type,id){const key=type+"|"+id;return refKey(l.a,l.aType,l.aId)===key?normRef(l.b,l.bType,l.bId):normRef(l.a,l.aType,l.aId);}
 function kindLabel(ref){return ref.t==="char"?"Персонаж":KIND_NAME(ref.k);}
 function linkName(ref){const o=ref.t==="char"?charById(ref.id):recById(ref.id);return o?(o.name||"(без названия)"):"?";}
+
 function abilMod(v){return Math.floor((Number(v||10)-10)/2);}
 function fmtMod(m){return (m>=0?"+":"")+m;}
 function dbOpenNoVer(){return new Promise((res,rej)=>{const r=indexedDB.open("dnd-ref");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error||new Error("IndexedDB недоступна"));});}
