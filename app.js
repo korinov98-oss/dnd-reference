@@ -845,19 +845,40 @@ function ydLogout(){localStorage.removeItem("yd_token");YD.token="";ydInject();t
 async function ydDownload(){
   const r=await fetch("https://cloud-api.yandex.net/v1/disk/resources/download?path="+encodeURIComponent(YD.path),{headers:ydHeaders()});
   if(r.status===404)return null;
-  if(!r.ok)throw new Error("Диск ответил "+r.status);
+  if(!r.ok){
+    const t=await r.text();
+    let msg="Диск ответил "+r.status;
+    try{const j=JSON.parse(t);if(j.message||j.description)msg+=": "+(j.description||j.message);}catch(e){}
+    throw new Error(msg);
+  }
   const j=await r.json();
-  const f=await fetch(j.href);
-  if(!f.ok)return null;
-  return await f.json();
+  let f;
+  try{
+    f=await fetch(j.href);
+  }catch(e){
+    // CORS: сервер Яндекса не отдаёт содержимое чужим страницам — качаем через посредника
+    f=await fetch("https://corsproxy.io/?url="+encodeURIComponent(j.href));
+  }
+  if(!f.ok)throw new Error("Файл не скачался (ответ "+f.status+")");
+  const t=await f.text();
+  try{return JSON.parse(t);}
+  catch(e){throw new Error("Файл на Диске поврежден или это HTML-страница");}
 }
+
 async function ydUpload(obj){
   const r=await fetch("https://cloud-api.yandex.net/v1/disk/resources/upload?path="+encodeURIComponent(YD.path)+"&overwrite=true",{headers:ydHeaders()});
-  if(!r.ok)throw new Error("Диск ответил "+r.status);
+  if(!r.ok)throw new Error("Диск ответил "+r.status+" на запрос загрузки");
   const j=await r.json();
-  const p=await fetch(j.href,{method:"PUT",body:new Blob([JSON.stringify(obj,null,2)],{type:"application/json"})});
-  if(!p.ok)throw new Error("Не удалось записать файл ("+p.status+")");
+  const body=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"});
+  let p;
+  try{
+    p=await fetch(j.href,{method:"PUT",body});
+  }catch(e){
+    p=await fetch("https://corsproxy.io/?url="+encodeURIComponent(j.href),{method:"PUT",body});
+  }
+  if(!p.ok)throw new Error("Не удалось записать файл на Диск ("+p.status+")");
 }
+
 async function ydPull(){
   if(!YD.token||YD.busy)return;
   YD.busy=true;ydInject("Синхронизация…");
