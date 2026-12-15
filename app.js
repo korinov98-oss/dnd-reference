@@ -163,13 +163,14 @@ function addLinkFromSelect(kind,id){
   const v=sel.value;if(!v){toast("Выберите запись");return;}
   const p=v.split("|");
   const target=p[0]==="char"?{t:"char",id:p[2]}:{t:"rec",k:p[1],id:p[2]};
-  addLink(kind==="char"?{t:"char",id:id}:{t:"rec",k:kind,id:id},target);
+  const note=$("#link-note")?$("#link-note").value:"";
+  addLink(kind==="char"?{t:"char",id:id}:{t:"rec",k:kind,id:id},target,note);
 }
-function addLink(a,b){
+function addLink(a,b,note){
   const k1=refKey(a),k2=refKey(b);
   if(k1===k2)return;
   if(LINKS.some(l=>(refKey(l.a)===k1&&refKey(l.b)===k2)||(refKey(l.a)===k2&&refKey(l.b)===k1))){toast("Связь уже есть");return;}
-  const l={id:uid(),a:a,b:b};
+const l={id:uid(),a:a,b:b,note:(note||"").trim()};
   LINKS.push(l);
   dbPut("links",l).then(()=>{fsDebounce();toast("Связь добавлена");renderLinksBlock(a.t==="char"?"char":a.k,a.id);});
 }
@@ -177,12 +178,20 @@ function delLink(lid){
   LINKS=LINKS.filter(l=>l.id!==lid);
   dbDel("links",lid).then(()=>{fsDebounce();render();toast("Связь удалена");});
 }
+function editLinkNote(lid,type,id){
+  const l=LINKS.find(x=>x.id===lid);if(!l)return;
+  const v=prompt("Комментарий к связи:",l.note||"");
+  if(v===null)return;
+  l.note=v.trim();
+  dbPut("links",l).then(()=>{fsDebounce();renderLinksBlock(type,id);toast("Комментарий сохранен");});
+}
 function linkRowsHtml(type,id){
   return linksOf(type,id).map(l=>{
     const o=otherEnd(l,type,id);
         return '<div class="link-row"><span class="link-type">'+esc(kindLabel(o))+'</span>'+
       '<a href="#" onclick="openLinked(\''+o.t+'\',\''+(o.t==="char"?"":o.k)+'\',\''+o.id+'\');return false;">'+esc(linkName(o))+'</a>'+
       (l.note?'<span class="muted small">✨ '+esc(l.note)+'</span>':'')+
+      '<button class="btn btn-sm" title="Изменить комментарий" onclick="editLinkNote(\''+l.id+'\',\''+type+'\',\''+id+'\')">✎</button>'+
       '<button class="btn btn-sm" onclick="delLink(\''+l.id+'\')">✕</button></div>';
 
   }).join("");
@@ -205,6 +214,7 @@ function openRecordPopup(kind,id){
     (spell?'<div class="spell-box">'+spell+'</div>':'')+
     ((r.tags||[]).length?'<div class="tag-row">'+r.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join("")+'</div>':'')+
     '<h4>Связи</h4><div id="links-list">'+(linkRowsHtml(kind,id)||'<div class="muted small">Связей пока нет.</div>')+'</div>'+
+    '<input id="link-note" class="input" placeholder="Комментарий к связи (необязательно)">'+
     '<div class="popup-row"><select id="link-target">'+buildLinkSelect(kind,id)+'</select><button class="btn btn-sm" onclick="addLinkFromSelect(\''+kind+'\',\''+id+'\')">Связать</button></div>'+
     '<div class="popup-actions"><button class="btn" onclick="openRecordForm(\''+kind+'\',\''+id+'\')">✎ Редактировать</button><button class="btn btn-danger" onclick="moveToTrash(\''+kind+'\',\''+id+'\')">🗑 В корзину</button></div>');
 }
@@ -317,7 +327,8 @@ function openCharPopup(id){
     '<h4>Характеристики</h4><div class="abil-grid">'+ab+'</div>'+
     '<div class="popup-row"><span class="muted small">HP</span><b>'+(c.hp===""||c.hp==null?"—":c.hp)+'</b> &nbsp; <span class="muted small">КД</span><b>'+(c.ac===""||c.ac==null?"—":c.ac)+'</b> &nbsp; <span class="muted small">Инициатива</span><b>'+(c.initBonus!=null?fmtMod(c.initBonus):"—")+'</b></div>'+
     (c.desc?'<p>'+esc(c.desc)+'</p>':'')+
-    '<h4>Связи</h4><div>'+(linkRowsHtml("char",id)||'<div class="muted small">Связей пока нет.</div>')+'</div>'+
+    '<h4>Связи</h4><div id="links-list">'+'<div class="muted small">Связей пока нет.</div>')+'</div>'+
+    '<input id="link-note" class="input" placeholder="Комментарий к связи (необязательно)">'+
     '<div class="popup-row"><select id="link-target">'+buildLinkSelect("char",id)+'</select><button class="btn btn-sm" onclick="addLinkFromSelect(\'char\',\''+id+'\')">+ Связать</button></div>'+
     '<div class="popup-actions"><button class="btn" onclick="openCharForm(\''+id+'\')">✎ Редактировать</button><button class="btn btn-danger" onclick="moveCharToTrash(\''+id+'\')">🗑 В корзину</button></div>');
 }
@@ -516,8 +527,10 @@ function startGraph(){
   cv.onmousemove=graphMouseMove;
   cv.onmousedown=e=>{const g=window._G;if(!g)return;g.drag=hitNode(e.offsetX,e.offsetY);g.moved=false;};
   cv.onmouseleave=()=>{const g=window._G;if(!g)return;g.hover=-1;g.hoverEdge=-1;hideTip();};
-  const tick=()=>{
+   const tick=()=>{
     if(!window._G)return;
+    const gg=window._G;
+    if(gg.hover<0&&gg.hoverEdge<0)hideTip();
     physics();drawGraph();
     window._G.anim=requestAnimationFrame(tick);
   };
