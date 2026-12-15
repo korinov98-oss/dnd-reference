@@ -709,17 +709,17 @@ function physics(){
 function drawGraph(){
   const g=window._G;if(!g)return;
   const ctx=g.ctx;
-  ctx.clearRect(0,0,g.W,g.H);
   g.ctx.setTransform(1,0,0,1,0,0);
-    g.ctx.clearRect(0,0,cv.width,cv.height);
-    g.ctx.setTransform(g.zoom,0,0,g.zoom,g.panX,g.panY);
-=>{
+  g.ctx.clearRect(0,0,cv.width,cv.height);
+  g.ctx.setTransform(g.zoom,0,0,g.zoom,g.panX,g.panY);
+  g.edges.forEach((e,i)=>{
     const a=g.nodes[e.ai],b=g.nodes[e.bi];
     ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
     if(i===g.hoverEdge){ctx.strokeStyle="#ffffff";ctx.lineWidth=2;}
     else{ctx.strokeStyle="rgba(137,180,250,0.35)";ctx.lineWidth=1.2;}
     ctx.stroke();
   });
+
 
   ctx.textAlign="center";
   g.nodes.forEach((nd,i)=>{
