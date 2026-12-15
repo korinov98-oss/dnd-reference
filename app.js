@@ -622,7 +622,7 @@ function graphMouseMove(e){
     const nd=g.nodes[g.drag];
     nd.x=w.x;nd.y=w.y;
     g.moved=true;
-    hideTip();();
+    hideTip();
     return;
   }
   g.hover=hitNode(w.x,w.y);
