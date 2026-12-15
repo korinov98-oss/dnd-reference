@@ -591,7 +591,7 @@ window._G={nodes:nodes,edges:edges,W:W,H:H,cv:cv,ctx:cv.getContext("2d"),hover:-
     if(!window._G)return;
     const gg=window._G;
     if(gg.hover<0&&gg.hoverEdge<0)hideTip();
-    physics();();
+    physics();drawGraph();
     window._G.anim=requestAnimationFrame(tick);
   };
   tick();
