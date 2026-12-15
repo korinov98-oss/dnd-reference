@@ -553,8 +553,6 @@ function graphMouseMove(e){
       else hideTip();
 }
 function distToSeg(px,py,ax,ay,bx,by){
-
-  function distToSeg(px,py,ax,ay,bx,by){
   const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;
   let t=L2?((px-ax)*dx+(py-ay)*dy)/L2:0;
   t=Math.max(0,Math.min(1,t));
