@@ -344,7 +344,7 @@ function openCharPopup(id){
     '<h4>Характеристики</h4><div class="abil-grid">'+ab+'</div>'+
     '<div class="popup-row"><span class="muted small">HP</span><b>'+(c.hp===""||c.hp==null?"—":c.hp)+'</b> &nbsp; <span class="muted small">КД</span><b>'+(c.ac===""||c.ac==null?"—":c.ac)+'</b> &nbsp; <span class="muted small">Инициатива</span><b>'+(c.initBonus!=null?fmtMod(c.initBonus):"—")+'</b></div>'+
     (c.desc?'<p>'+esc(c.desc)+'</p>':'')+
-    '<h4>Связи</h4><div id="links-list">'+'<div class="muted small">Связей пока нет.</div>'+'</div>'+
+       '<h4>Связи</h4><div id="links-list">'+(linkRowsHtml("char",id)||'<div class="muted small">Связей пока нет.</div>')+'</div>'+
     '<input id="link-note" class="search-input" placeholder="Комментарий к связи (необязательно)">'+
     '<div class="popup-row"><select id="link-target">'+buildLinkSelect("char",id)+'</select><button class="btn btn-sm" onclick="addLinkFromSelect(\'char\',\''+id+'\')">+ Связать</button></div>'+
     '<div class="popup-actions"><button class="btn" onclick="openCharForm(\''+id+'\')">✎ Редактировать</button><button class="btn btn-danger" onclick="moveCharToTrash(\''+id+'\')">🗑 В корзину</button></div>');
