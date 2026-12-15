@@ -1,22 +1,4 @@
 {
-  "records": [
-    {
-      "id": "idmxnffog1w9bets",
-      "kind": "gods",
-      "images": [],
-      "name": "6",
-      "desc": "6",
-      "tags": []
-    },
-    {
-      "id": "idmxnfinglit7okd",
-      "kind": "subclasses",
-      "images": [],
-      "name": "5",
-      "desc": "5",
-      "tags": [],
-      "parent": ""
-    }
-  ],
-  "updated": "2026-12-15T14:05:48.685Z"
+  "records": [],
+  "updated": "2026-12-15T14:07:08.401Z"
 }
