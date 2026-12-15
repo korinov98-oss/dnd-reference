@@ -565,12 +565,27 @@ function startGraph(){
   nodes.forEach((nd,i)=>{nd.r=8+Math.min((deg[i]||0)*2.5,22);});
 window._G={nodes:nodes,edges:edges,W:W,H:H,cv:cv,ctx:cv.getContext("2d"),hover:-1,hoverEdge:-1,drag:-1,moved:false,anim:null,zoom:1,panX:0,panY:0,panning:null};
   cv.onmousemove=graphMouseMove;
-  cv.onmousedown=e=>{const g=window._G;if(!g)return;g.drag=hitNode(e.offsetX,e.offsetY);g.moved=false;};
+    cv.onmousedown=e=>{
+    const g=window._G;if(!g)return;
+    const hit=hitNode(e.offsetX,e.offsetY);
+    if(hit<0 && g.zoom>1){
+      g.panning={x:e.offsetX,y:e.offsetY};
+    }else{
+      g.drag=hit; g.moved=false;
+    }
+  };
+
   cv.onmouseleave=()=>{const g=window._G;if(!g)return;g.hover=-1;g.hoverEdge=-1;hideTip();};
      document.documentElement.addEventListener("mouseleave",()=>{
     const g=window._G;if(!g)return;
     g.hover=-1;g.hoverEdge=-1;hideTip();
   });
+  cv.addEventListener("wheel",e=>{
+    const g=window._G;if(!g)return;
+    e.preventDefault();
+    const r=cv.getBoundingClientRect();
+    graphZoomAt(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top);
+  },{passive:false});
 
    const tick=()=>{
     if(!window._G)return;
@@ -596,20 +611,28 @@ function hitNode(x,y){
 }
 function graphMouseMove(e){
   const g=window._G;if(!g)return;
+  if(g.panning){
+    g.panX+=e.offsetX-g.panning.x;
+    g.panY+=e.offsetY-g.panning.y;
+    g.panning={x:e.offsetX,y:e.offsetY};
+    return;
+  }
+  const w=graphToWorld(e.offsetX,e.offsetY);
   if(g.drag>=0){
     const nd=g.nodes[g.drag];
-    nd.x=e.offsetX;nd.y=e.offsetY;
+    nd.x=w.x;nd.y=w.y;
     g.moved=true;
     hideTip();drawGraph();
     return;
   }
-   g.hover=hitNode(e.offsetX,e.offsetY);
-  g.hoverEdge=(g.hover<0)?hitLink(e.offsetX,e.offsetY):-1;
+  g.hover=hitNode(w.x,w.y);
+  g.hoverEdge=(g.hover<0)?hitLine(w.x,w.y):-1;
   g.cv.style.cursor=(g.hover>=0||g.hoverEdge>=0)?"pointer":"default";
   if(g.hover>=0)showTip(g.hover,e.offsetX,e.offsetY);
   else if(g.hoverEdge>=0)showEdgeTip(g.hoverEdge,e.offsetX,e.offsetY);
-      else hideTip();
+  else hideTip();
 }
+
 function distToSeg(px,py,ax,ay,bx,by){
   const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;
   let t=L2?((px-ax)*dx+(py-ay)*dy)/L2:0;
@@ -640,13 +663,16 @@ function showEdgeTip(i,x,y){
 }
 
 window.addEventListener("mouseup",()=>{
-  const g=window._G;if(!g||g.drag<0)return;
+  const g=window._G;if(!g)return;
+  if(g.panning){g.panning=null;return;}
+  if(g.drag<0)return;
   const d=g.drag;g.drag=-1;
   if(!g.moved){
     const nd=g.nodes[d];
     if(nd){if(nd.t==="char")openCharPopup(nd.id);else openRecordPopup(nd.k,nd.id);}
   }
 });
+
 function physics(){
   const g=window._G;if(!g)return;
   const ns=g.nodes;
@@ -684,7 +710,10 @@ function drawGraph(){
   const g=window._G;if(!g)return;
   const ctx=g.ctx;
   ctx.clearRect(0,0,g.W,g.H);
-    g.edges.forEach((e,i)=>{
+  g.ctx.setTransform(1,0,0,1,0,0);
+    g.ctx.clearRect(0,0,cv.width,cv.height);
+    g.ctx.setTransform(g.zoom,0,0,g.zoom,g.panX,g.panY);
+=>{
     const a=g.nodes[e.ai],b=g.nodes[e.bi];
     ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
     if(i===g.hoverEdge){ctx.strokeStyle="#ffffff";ctx.lineWidth=2;}
