@@ -518,6 +518,22 @@ function viewGraph(){
     '<div class="graph-wrap" id="graph-wrap"><canvas id="graph-canvas"></canvas><div class="graph-tip hidden" id="graph-tip"></div></div>'+
     '<p class="muted small">Наведите курсор на сферу — предпросмотр. Клик — открыть запись. Сферы можно перетаскивать.</p></div>';
 }
+function graphToWorld(x,y){
+  const g=window._G;
+  return {x:(x-g.panX)/g.zoom, y:(y-g.panY)/g.zoom};
+}
+function graphZoomAt(f,mx,my){
+  const g=window._G;if(!g)return;
+  const z=Math.min(4,Math.max(0.5,g.zoom*f));
+  g.panX=mx-(mx-g.panX)*(z/g.zoom);
+  g.panY=my-(my-g.panY)*(z/g.zoom);
+  g.zoom=z;
+}
+function graphZoom(f){
+  const g=window._G;if(!g)return;
+  graphZoomAt(f,g.cv.clientWidth/2,g.cv.clientHeight/2);
+}
+
 function startGraph(){
   stopGraph();
   const wrap=$("#graph-wrap"),cv=$("#graph-canvas");
@@ -547,7 +563,7 @@ function startGraph(){
   const deg={};
   edges.forEach(e=>{deg[e.ai]=(deg[e.ai]||0)+1;deg[e.bi]=(deg[e.bi]||0)+1;});
   nodes.forEach((nd,i)=>{nd.r=8+Math.min((deg[i]||0)*2.5,22);});
- window._G={nodes:nodes,edges:edges,W:W,H:H,cv:cv,ctx:cv.getContext("2d"),hover:-1,hoverEdge:-1,drag:-1,moved:false,anim:null};
+window._G={nodes:nodes,edges:edges,W:W,H:H,cv:cv,ctx:cv.getContext("2d"),hover:-1,hoverEdge:-1,drag:-1,moved:false,anim:null,zoom:1,panX:0,panY:0,panning:null};
   cv.onmousemove=graphMouseMove;
   cv.onmousedown=e=>{const g=window._G;if(!g)return;g.drag=hitNode(e.offsetX,e.offsetY);g.moved=false;};
   cv.onmouseleave=()=>{const g=window._G;if(!g)return;g.hover=-1;g.hoverEdge=-1;hideTip();};
