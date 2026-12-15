@@ -141,3 +141,4 @@ main{flex:1;padding:1.25rem;max-width:1100px}
 .spell-fields input{width:100%;}
 .spell-box{border:1px solid rgba(137,180,250,0.25);border-radius:8px;padding:8px 12px;margin:.5rem 0;}
 .spell-row .muted.small{margin-right:6px;}
+.graph-tip{pointer-events:none;}
