@@ -139,13 +139,14 @@ function renderRefCards(){
 }
 function refCard(r){
   const img=r.images&&r.images[0]?r.images[0].data:"";
-  const nLinks=linksOf(r.kind,r.id).length;
-  return '<div class="card ref-card" onclick="openRecordPopup(\''+r.kind+'\',\''+r.id+'\')">'+
+    return '<div class="card ref-card" onclick="openRecordPopup(\''+r.kind+'\',\''+r.id+'\')">'+
     (img?'<img class="card-img" src="'+img+'" alt="">':'')+
     '<div class="card-body"><b>'+esc(r.name||"(без названия)")+'</b>'+
     ((r.tags||[]).length?'<div class="tag-row">'+r.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join("")+'</div>':'')+
     (r.desc?'<div class="muted small">'+esc(r.desc.slice(0,90))+(r.desc.length>90?"…":"")+'</div>':'')+
-    '<div class="muted small">🔗 связей: '+nLinks+'</div></div></div>';
+        cardLinksHtml(r.kind,r.id)+
+    '</div></div>';
+
 }
 function openLinked(t,k,id){closeModal();if(t==="char")openCharPopup(id);else openRecordPopup(k,id);}
 function buildLinkSelect(kind,id){
@@ -184,6 +185,13 @@ function editLinkNote(lid,type,id){
   if(v===null)return;
   l.note=v.trim();
   dbPut("links",l).then(()=>{fsDebounce();renderLinksBlock(type,id);toast("Комментарий сохранен");});
+}
+function cardLinksHtml(type,id){
+  const all=linksOf(type,id);
+  if(!all.length)return '<div class="muted small">🔗 связей нет</div>';
+  const names=all.slice(0,3).map(l=>linkName(otherEnd(l,type,id)));
+  const more=all.length-names.length;
+  return '<div class="muted small">🔗 '+esc(names.join(", "))+(more>0?" и ещё "+more:"")+'</div>';
 }
 function linkRowsHtml(type,id){
   return linksOf(type,id).map(l=>{
@@ -303,7 +311,10 @@ function charCard(c){
     (img?'<img class="card-img" src="'+img+'" alt="">':'')+
     '<div class="card-body"><b>'+esc(c.name||"(без имени)")+(g?' <span class="gender-badge">'+g+'</span>':'')+'</b>'+
     (trait?'<div class="trait-badge">✨ '+esc(trait.name)+'</div>':'')+
-    '<div class="muted small">HP '+(c.hp===""||c.hp==null?"—":c.hp)+' · КД '+(c.ac===""||c.ac==null?"—":c.ac)+'</div></div></div>';
+       '<div class="muted small">HP '+(c.hp===""||c.hp==null?"—":c.hp)+' · КД '+(c.ac===""||c.ac==null?"—":c.ac)+'</div>'+
+    cardLinksHtml("char",c.id)+
+    '</div></div>';
+
 }
 function openCharPopup(id){
   const c=charById(id);if(!c)return;
