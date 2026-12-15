@@ -182,8 +182,13 @@ const l={id:uid(),a:a,b:b,note:(note||"").trim()};
   dbPut("links",l).then(()=>{fsDebounce();toast("Связь добавлена");renderLinksBlock(a.t==="char"?"char":a.k,a.id);});
 }
 function delLink(lid){
-  LINKS=LINKS.filter(l=>l.id!==lid);
-  dbDel("links",lid).then(()=>{fsDebounce();render();toast("Связь удалена");});
+  const l=LINKS.find(x=>x.id===lid);
+  LINKS=LINKS.filter(x=>x.id!==lid);
+  dbDel("links",lid).then(()=>{
+    fsDebounce();render();
+    if(l&&window._popup&&$("#links-list"))renderLinksBlock(window._popup.t==="char"?"char":window._popup.k,window._popup.id);
+    toast("Связь удалена");
+  });
 }
 function editLinkNote(lid,type,id){
   const l=LINKS.find(x=>x.id===lid);if(!l)return;
@@ -231,6 +236,7 @@ function openRecordPopup(kind,id){
     '<input id="link-note" class="search-input" placeholder="Комментарий к связи (необязательно)">'+
     '<div class="popup-row"><select id="link-target">'+buildLinkSelect(kind,id)+'</select><button class="btn btn-sm" onclick="addLinkFromSelect(\''+kind+'\',\''+id+'\')">Связать</button></div>'+
     '<div class="popup-actions"><button class="btn" onclick="openRecordForm(\''+kind+'\',\''+id+'\')">✎ Редактировать</button><button class="btn btn-danger" onclick="moveToTrash(\''+kind+'\',\''+id+'\')">🗑 В корзину</button></div>');
+    window._popup={t:"rec",k:kind,id:id};
 }
 
 const PARENT_KINDS={subraces:"races",subclasses:"classes"};
@@ -348,6 +354,7 @@ function openCharPopup(id){
     '<input id="link-note" class="search-input" placeholder="Комментарий к связи (необязательно)">'+
     '<div class="popup-row"><select id="link-target">'+buildLinkSelect("char",id)+'</select><button class="btn btn-sm" onclick="addLinkFromSelect(\'char\',\''+id+'\')">+ Связать</button></div>'+
     '<div class="popup-actions"><button class="btn" onclick="openCharForm(\''+id+'\')">✎ Редактировать</button><button class="btn btn-danger" onclick="moveCharToTrash(\''+id+'\')">🗑 В корзину</button></div>');
+    window._popup={t:"char",id:id};
 }
 function filterSub(subSel,parentSel){
   const ps=$(parentSel),ss=$(subSel);
