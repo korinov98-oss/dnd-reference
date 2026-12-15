@@ -515,7 +515,7 @@ function startGraph(){
  window._G={nodes:nodes,edges:edges,W:W,H:H,cv:cv,ctx:cv.getContext("2d"),hover:-1,hoverEdge:-1,drag:-1,moved:false,anim:null};
   cv.onmousemove=graphMouseMove;
   cv.onmousedown=e=>{const g=window._G;if(!g)return;g.drag=hitNode(e.offsetX,e.offsetY);g.moved=false;};
-  cv.onmouseleave=()=>{const g=window._G;if(!g)return;g.hover=-1;hideTip();};
+  cv.onmouseleave=()=>{const g=window._G;if(!g)return;g.hover=-1;g.hoverEdge=-1;hideTip();};
   const tick=()=>{
     if(!window._G)return;
     physics();drawGraph();
@@ -550,7 +550,10 @@ function graphMouseMove(e){
   g.cv.style.cursor=(g.hover>=0||g.hoverEdge>=0)?"pointer":"default";
   if(g.hover>=0)showTip(g.hover,e.offsetX,e.offsetY);
   else if(g.hoverEdge>=0)showEdgeTip(g.hoverEdge,e.offsetX,e.offsetY);
-  else hideTip();
+      else hideTip();
+}
+function distToSeg(px,py,ax,ay,bx,by){
+
   function distToSeg(px,py,ax,ay,bx,by){
   const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;
   let t=L2?((px-ax)*dx+(py-ay)*dy)/L2:0;
@@ -604,12 +607,13 @@ function physics(){
       }
     }
   }
-   g.edges.forEach((e,i)=>{
+   g.edges.forEach(e=>{
     const a=g.nodes[e.ai],b=g.nodes[e.bi];
-    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
-    if(i===g.hoverEdge){ctx.strokeStyle="#ffffff";ctx.lineWidth=2;}
-    else{ctx.strokeStyle="rgba(137,180,250,0.35)";ctx.lineWidth=1.2;}
-    ctx.stroke();
+    const dx=b.x-a.x,dy=b.y-a.y;
+    const d=Math.sqrt(dx*dx+dy*dy)||1;
+    const f=(d-140)*0.02/d;
+    a.x+=dx*f;a.y+=dy*f;
+    b.x-=dx*f;b.y-=dy*f;
   });
 
   ns.forEach((nd,i)=>{
@@ -624,12 +628,14 @@ function drawGraph(){
   const g=window._G;if(!g)return;
   const ctx=g.ctx;
   ctx.clearRect(0,0,g.W,g.H);
-  ctx.strokeStyle="rgba(137,180,250,0.35)";
-  ctx.lineWidth=1.2;
-  g.edges.forEach(e=>{
+    g.edges.forEach((e,i)=>{
     const a=g.nodes[e.ai],b=g.nodes[e.bi];
-    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+    if(i===g.hoverEdge){ctx.strokeStyle="#ffffff";ctx.lineWidth=2;}
+    else{ctx.strokeStyle="rgba(137,180,250,0.35)";ctx.lineWidth=1.2;}
+    ctx.stroke();
   });
+
   ctx.textAlign="center";
   g.nodes.forEach((nd,i)=>{
     ctx.beginPath();ctx.arc(nd.x,nd.y,nd.r,0,Math.PI*2);
