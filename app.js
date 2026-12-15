@@ -591,7 +591,7 @@ window._G={nodes:nodes,edges:edges,W:W,H:H,cv:cv,ctx:cv.getContext("2d"),hover:-
     if(!window._G)return;
     const gg=window._G;
     if(gg.hover<0&&gg.hoverEdge<0)hideTip();
-    physics();drawGraph();
+    physics();();
     window._G.anim=requestAnimationFrame(tick);
   };
   tick();
@@ -622,7 +622,7 @@ function graphMouseMove(e){
     const nd=g.nodes[g.drag];
     nd.x=w.x;nd.y=w.y;
     g.moved=true;
-    hideTip();drawGraph();
+    hideTip();();
     return;
   }
   g.hover=hitNode(w.x,w.y);
@@ -710,7 +710,8 @@ function drawGraph(){
   const g=window._G;if(!g)return;
   const ctx=g.ctx;
   g.ctx.setTransform(1,0,0,1,0,0);
-  g.ctx.clearRect(0,0,cv.width,cv.height);
+ g.ctx.clearRect(0,0,g.cv.width,g.cv.height);
+
   g.ctx.setTransform(g.zoom,0,0,g.zoom,g.panX,g.panY);
   g.edges.forEach((e,i)=>{
     const a=g.nodes[e.ai],b=g.nodes[e.bi];
