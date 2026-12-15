@@ -551,11 +551,12 @@ function startGraph(){
   cv.onmousemove=graphMouseMove;
   cv.onmousedown=e=>{const g=window._G;if(!g)return;g.drag=hitNode(e.offsetX,e.offsetY);g.moved=false;};
   cv.onmouseleave=()=>{const g=window._G;if(!g)return;g.hover=-1;g.hoverEdge=-1;hideTip();};
-    canvas.addEventListener("mouseleave",()=>{
+      cv.addEventListener("mouseleave",()=>{
     if(!window._G)return;
     window._G.hover=-1;window._G.hoverEdge=-1;
     hideTip();
   });
+
 
    const tick=()=>{
     if(!window._G)return;
