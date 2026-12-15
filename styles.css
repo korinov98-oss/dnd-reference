@@ -143,3 +143,4 @@ main{flex:1;padding:1.25rem;max-width:1100px}
 .spell-row .muted.small{margin-right:6px;}
 .graph-tip{pointer-events:none;}
 #link-note{margin:0.5rem 0;}
+.graph-tip.hidden{display:none;}
